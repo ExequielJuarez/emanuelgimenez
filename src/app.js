@@ -28,6 +28,8 @@ app.use(express.json({ limit: "1mb", verify: (req, res, buf) => (req.rawBody = b
 app.use(methodOverride("_method"));
 
 app.set("view engine", "ejs");
+// Versión de CSS/JS: cambia en cada reinicio, así el navegador no usa archivos viejos de la caché
+app.locals.v = Date.now().toString(36);
 app.set("views", path.join(__dirname, "views"));
 // Detrás del proxy https del hosting: necesario para que la cookie segura funcione
 app.set("trust proxy", 1);

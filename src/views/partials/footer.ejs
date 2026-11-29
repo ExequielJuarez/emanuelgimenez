@@ -24,7 +24,7 @@
 
 <%- include('modal-asesor') %>
 
-<script src="/js/base.js"></script>
-<% if (locals.script) { %><script src="/js/<%= script %>.js"></script><% } %>
+<script src="/js/base.js?v=<%= v %>"></script>
+<% if (locals.script) { %><script src="/js/<%= script %>.js?v=<%= v %>"></script><% } %>
 </body>
 </html>

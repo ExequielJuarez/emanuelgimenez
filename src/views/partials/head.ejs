@@ -18,10 +18,10 @@
   <%# Si una foto no existe, se muestra la imagen neutra de "sin foto" %>
   <script>document.addEventListener('error', function (e) { var i = e.target; if (i.tagName === 'IMG' && !i.dataset.sinFoto) { i.dataset.sinFoto = '1'; i.src = '/img/sin-foto.svg'; } }, true);</script>
 
-  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/base.css?v=<%= v %>">
   <%# estilo puede ser un nombre o una lista: "inicio" o ["inicio", "otra"] %>
   <% [].concat(locals.estilo || []).forEach(hoja => { %>
-    <link rel="stylesheet" href="/css/<%= hoja %>.css">
+    <link rel="stylesheet" href="/css/<%= hoja %>.css?v=<%= v %>">
   <% }) %>
 </head>
 <body>

@@ -1,5 +1,7 @@
 <%- include('../partials/admin-inicio') %>
-<% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', zernio: 'Zernio (Facebook / Instagram)' }; %>
+<% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', zernio: 'Zernio (Facebook / Instagram)' };
+   // Filtros por red real: lo que llega por Zernio se filtra como Instagram o Facebook
+   const filtrosRed = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook' }; %>
 
 <div class="bandeja" id="bandeja" data-abrir="<%= abrir || '' %>">
   <%# ═════════ Lista de conversaciones ═════════ %>
@@ -17,7 +19,7 @@
 
     <div class="pestanas bandeja__filtros" role="group" aria-label="Filtrar por canal">
       <button type="button" class="pestana activo" data-filtro-canal="">Todos</button>
-      <% Object.entries(nombresCanal).forEach(([tipo, nombre]) => { %>
+      <% Object.entries(filtrosRed).forEach(([tipo, nombre]) => { %>
         <button type="button" class="pestana pestana--<%= tipo %>" data-filtro-canal="<%= tipo %>"><span class="punto-canal punto-canal--<%= tipo %>"></span><%= nombre %></button>
       <% }) %>
       <button type="button" class="pestana" id="filtroNoLeidos" aria-pressed="false">No leídos</button>

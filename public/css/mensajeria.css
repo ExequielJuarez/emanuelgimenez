@@ -111,7 +111,7 @@
 .bandeja__cab { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1rem 1rem 0.75rem; }
 .bandeja__cab h1 { font-family: var(--fuente-racing); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 1.375rem; color: var(--azul-oscuro); }
 .bandeja__buscar { flex: none; max-width: none; margin: 0 1rem 0.625rem; }
-.bandeja__filtros { margin: 0 0 0.5rem; padding: 0 1rem 0.25rem; }
+.bandeja__filtros { flex-wrap: wrap; overflow: visible; margin: 0 0 0.5rem; padding: 0 1rem 0.25rem; }
 .bandeja__filtros .pestana { min-height: 2.25rem; padding: 0.375rem 0.75rem; font-size: 0.75rem; }
 
 .conversaciones { flex: 1; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid #f1f5f9; }
