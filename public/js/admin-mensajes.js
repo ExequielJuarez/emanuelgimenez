@@ -2,7 +2,7 @@
 // respuestas, pausa del bot y actualización en tiempo real por WebSocket.
 (() => {
   const { $, $$, abrirModal, cerrarModal } = window.EG;
-  const { toast, pedir, confirmar, contadorMensajes, socket } = window.ADM;
+  const { toast, pedir, confirmar, contadorMensajes, contadorConsultas, socket } = window.ADM;
 
   const bandeja = $("#bandeja");
   const listaEl = $("#listaConv");
@@ -10,13 +10,22 @@
   const hilo = $("#hilo");
   const campo = $("#campoMensaje");
 
-  const NOMBRES = { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", telegram: "Telegram", zernio: "Zernio" };
+  const NOMBRES = { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", telegram: "Telegram", zernio: "Zernio", web: "Consulta web" };
   // Las conversaciones que llegan por Zernio se muestran con su red real (Messenger / Instagram)
   const ORIGENES = { facebook: "Messenger", instagram: "Instagram", whatsapp: "WhatsApp", telegram: "Telegram", tiktok: "TikTok" };
-  const ICONO_ORIGEN = { facebook: "facebook", instagram: "instagram", whatsapp: "whatsapp", telegram: "telegram", tiktok: "message-circle" };
+  const ICONO_ORIGEN = { facebook: "facebook", instagram: "instagram", whatsapp: "whatsapp", telegram: "telegram", tiktok: "message-circle", web: "message-circle" };
   const esZernio = (c) => c?.canal?.tipo === "zernio";
   // Red de la conversación: la de origen si viene por Zernio, si no la del canal
   const red = (c) => (esZernio(c) ? c.origen || "facebook" : c.canal?.tipo);
+  const esWeb = (c) => c?.canal?.tipo === "web";
+  const concesionaria = bandeja.dataset.concesionaria || "";
+  // Teléfono → número de WhatsApp (Argentina: 549 + característica sin el 0)
+  const numeroWa = (tel) => {
+    const t = String(tel || "").replace(/\D/g, "");
+    return t.startsWith("54") ? t : "549" + t.replace(/^0/, "");
+  };
+  const soloTel = (tel) => String(tel || "").replace(/[^\d+]/g, "");
+  const ESTADOS_CONSULTA = { nueva: "Nueva", contactado: "Contactado", cerrada: "Cerrada" };
   const estado = { conversaciones: [], filtro: { canal: "", q: "", noLeidos: false }, abierta: null, mensajes: [], hayMas: false };
 
   // ── Utilidades ──────────────────────────────────────────
@@ -151,7 +160,68 @@
   });
 
   // ── Conversación abierta ────────────────────────────────
+  // Consulta del formulario de la web: tarjeta con el vehículo, el mensaje, los datos de contacto y el estado
+  function tarjetaConsulta(m) {
+    const fila = el("div", "msj msj--entrante msj--consulta");
+    fila.dataset.id = m.id;
+    const b = el("div", "msj__burbuja consulta-msj");
+    const etq = el("span", "msj__autor consulta-msj__etq");
+    etq.append(icono("message-circle"), document.createTextNode("Consulta desde la web"));
+    b.append(etq);
+    const c = m.consulta;
+    if (!c) {
+      const t = el("div", "msj__texto");
+      textoRico(t, m.texto);
+      b.append(t, el("small", "consulta-msj__borrada", "La consulta se borró de la sección Consultas"));
+    } else {
+      b.append(el("strong", "consulta-msj__motivo", c.motivo));
+      if (c.vehiculo) {
+        const a = el("a", "consulta-msj__auto");
+        a.href = `/admin/vehiculos/${c.vehiculo.id}/editar`;
+        a.append(icono("car"), el("span", null, c.vehiculo.titulo));
+        b.append(a);
+      }
+      if (c.mensaje) b.append(el("p", "consulta-msj__mensaje", `“${c.mensaje}”`));
+      const datos = el("div", "consulta-msj__datos");
+      const quien = el("span");
+      quien.append(icono("user"), document.createTextNode(c.nombre));
+      const tel = el("a");
+      tel.href = `tel:${soloTel(c.telefono)}`;
+      tel.append(icono("phone"), document.createTextNode(c.telefono));
+      datos.append(quien, tel);
+      b.append(datos);
+
+      const pie = el("div", "consulta-msj__pie");
+      const sel = el("select", `estado-select estado-select--${c.estado}`);
+      sel.setAttribute("aria-label", "Estado de la consulta");
+      sel.dataset.consulta = c.id;
+      Object.entries(ESTADOS_CONSULTA).forEach(([v, t]) => {
+        const o = el("option", null, t);
+        o.value = v;
+        o.selected = v === c.estado;
+        sel.append(o);
+      });
+      sel.addEventListener("change", () => cambiarEstadoConsulta(c, sel.value));
+      const ver = el("a", "consulta-msj__ver", "Ver en Consultas");
+      ver.href = `/admin/consultas?q=${encodeURIComponent(c.telefono)}`;
+      pie.append(sel, ver);
+      b.append(pie);
+    }
+    b.append(el("span", "msj__pie", hora(m.creado_en, false)));
+    fila.append(b);
+    return fila;
+  }
+
+  async function cambiarEstadoConsulta(c, valor) {
+    const r = await pedir(`/admin/consultas/${c.id}`, { metodo: "PATCH", datos: { estado: valor } });
+    if (!r.ok) return toast(r.mensaje || "No se pudo cambiar el estado", "error");
+    c.estado = r.estado;
+    $(`[data-consulta="${c.id}"]`).forEach((x) => { x.value = r.estado; x.className = `estado-select estado-select--${r.estado}`; });
+    if (contadorConsultas) contadorConsultas(r.nuevas);
+  }
+
   function burbuja(m) {
+    if (m.tipo === "consulta") return tarjetaConsulta(m);
     const fila = el("div", `msj msj--${m.direccion} msj--${m.autor}`);
     fila.dataset.id = m.id;
     const b = el("div", "msj__burbuja");
@@ -218,8 +288,26 @@
     btnBot.setAttribute("aria-pressed", String(c.bot_pausado));
     btnBot.classList.toggle("pausado", c.bot_pausado);
     $("#btnBotTexto").textContent = c.bot_pausado ? "Bot pausado" : "Bot activo";
-    $("#chatDemo").hidden = c.canal?.estado !== "demo";
+    const web = esWeb(c);
+    $("#chatDemo").hidden = web || c.canal?.estado !== "demo";
+    // Consultas de la web: sin bot ni caja de respuesta; se contesta por WhatsApp o teléfono
+    btnBot.hidden = web;
+    $("#formEnviar").hidden = web;
+    $("#chatWeb").hidden = !web;
+    if (web) {
+      const saludo = `Hola ${c.nombre}! Te escribo de ${concesionaria} por tu consulta.`;
+      $("#webWhatsapp").href = `https://wa.me/${numeroWa(c.telefono)}?text=${encodeURIComponent(saludo)}`;
+      $("#webLlamar").href = `tel:${soloTel(c.telefono)}`;
+      $("#webTelefono").textContent = c.telefono || "Llamar";
+    }
   }
+
+  // Al escribirle por WhatsApp, las consultas nuevas de esa conversación pasan a "Contactado"
+  $("#webWhatsapp").addEventListener("click", () => {
+    estado.mensajes
+      .filter((m) => m.consulta && m.consulta.estado === "nueva")
+      .forEach((m) => cambiarEstadoConsulta(m.consulta, "contactado"));
+  });
 
   async function abrir(id, { enfocar = true } = {}) {
     estado.abierta = Number(id);
@@ -240,7 +328,7 @@
     pintarCabecera(r.conversacion);
     pintarMensajes();
     if (r.conversacion.no_leidos) marcarLeido(id);
-    if (enfocar && window.matchMedia("(hover: hover)").matches) campo.focus();
+    if (enfocar && !esWeb(r.conversacion) && window.matchMedia("(hover: hover)").matches) campo.focus();
   }
 
   function cerrarChat() {
@@ -336,7 +424,8 @@
 
   // ── Simulador ───────────────────────────────────────────
   const modalSimular = $("#modalSimular");
-  $("#btnSimular").addEventListener("click", () => abrirModal(modalSimular));
+  // Solo lo ve el superadmin
+  $("#btnSimular")?.addEventListener("click", () => abrirModal(modalSimular));
   $("#formSimular").addEventListener("submit", async (e) => {
     e.preventDefault();
     const datos = Object.fromEntries(new FormData(e.target));

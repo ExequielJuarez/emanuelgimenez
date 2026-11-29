@@ -1,14 +1,14 @@
 <%- include('../partials/admin-inicio') %>
-<% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', zernio: 'Zernio (Facebook / Instagram)' };
+<% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', zernio: 'Zernio (Facebook / Instagram)', web: 'Consultas web' };
    // Filtros por red real: lo que llega por Zernio se filtra como Instagram o Facebook
-   const filtrosRed = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook' }; %>
+   const filtrosRed = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', web: 'Consultas web' }; %>
 
-<div class="bandeja" id="bandeja" data-abrir="<%= abrir || '' %>">
+<div class="bandeja" id="bandeja" data-abrir="<%= abrir || '' %>" data-concesionaria="<%= concesionaria.nombre %>">
   <%# ═════════ Lista de conversaciones ═════════ %>
   <aside class="bandeja__lista" aria-label="Conversaciones">
     <div class="bandeja__cab">
       <h1>Mensajes</h1>
-      <button type="button" class="btn btn--gris btn--chico" id="btnSimular" title="Simular un mensaje entrante para probar"><%- icono('zap') %><span>Simular</span></button>
+      <% if (esSuperadmin) { %><button type="button" class="btn btn--gris btn--chico" id="btnSimular" title="Simular un mensaje entrante para probar"><%- icono('zap') %><span>Simular</span></button><% } %>
     </div>
 
     <label class="adm-buscar bandeja__buscar">
@@ -37,8 +37,8 @@
     <div class="chat-vacio" id="chatVacio">
       <%- icono('message-circle') %>
       <h2>Todos tus mensajes en un solo lugar</h2>
-      <p>WhatsApp, Instagram, Facebook y Telegram llegan acá en tiempo real. Elegí una conversación para responder.</p>
-      <a href="/admin/canales" class="btn btn--gris btn--chico"><%- icono('plug') %>Conectar canales</a>
+      <p>WhatsApp, Instagram, Facebook y las consultas de la web llegan acá en tiempo real. Elegí una conversación para responder.</p>
+      <% if (esSuperadmin) { %><a href="/admin/canales" class="btn btn--gris btn--chico"><%- icono('plug') %>Conectar canales</a><% } %>
     </div>
 
     <div class="chat" id="chatAbierto" hidden>
@@ -60,7 +60,16 @@
         <div id="mensajes"></div>
       </div>
 
-      <p class="chat__demo" id="chatDemo" hidden><%- icono('alert') %><span>Canal en <strong>modo demo</strong>: las respuestas se guardan pero no se envían.</span><a href="/admin/canales">Conectarlo</a></p>
+      <p class="chat__demo" id="chatDemo" hidden><%- icono('alert') %><span>Canal en <strong>modo demo</strong>: las respuestas se guardan pero no se envían.</span><% if (esSuperadmin) { %><a href="/admin/canales">Conectarlo</a><% } %></p>
+
+      <%# Consultas de la web: no se responden acá, sino por WhatsApp o teléfono %>
+      <div class="chat__web" id="chatWeb" hidden>
+        <span><%- icono('message-circle') %>Consulta desde la web: respondé por WhatsApp o llamando.</span>
+        <div class="chat__web-botones">
+          <a class="btn btn--verde btn--chico" id="webWhatsapp" target="_blank" rel="noopener"><%- icono('whatsapp') %>WhatsApp</a>
+          <a class="btn btn--gris btn--chico" id="webLlamar"><%- icono('phone') %><span id="webTelefono"></span></a>
+        </div>
+      </div>
 
       <form class="chat__escribir" id="formEnviar" autocomplete="off">
         <label class="sr-only" for="campoMensaje">Mensaje</label>
@@ -72,7 +81,7 @@
 </div>
 
 <%# Plantillas de íconos para el JS %>
-<% ['whatsapp', 'instagram', 'facebook', 'telegram', 'bot', 'user', 'alert', 'check-circle', 'clock', 'message-circle', 'zap'].forEach(n => { %>
+<% ['whatsapp', 'instagram', 'facebook', 'telegram', 'bot', 'user', 'alert', 'check-circle', 'clock', 'message-circle', 'zap', 'car', 'phone'].forEach(n => { %>
   <template id="ico-<%= n %>"><%- icono(n) %></template>
 <% }) %>
 

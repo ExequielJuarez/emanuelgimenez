@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const soloAdmin = require("../middlewares/soloAdmin");
+const soloSuperadmin = require("../middlewares/soloSuperadmin");
 const soloInvitados = require("../middlewares/soloInvitados");
 const limiteLogin = require("../middlewares/limiteLogin");
 const subirImagenes = require("../middlewares/subirImagenes");
@@ -58,11 +59,12 @@ router.patch("/consultas/:id", admin.actualizarConsulta);
 router.delete("/consultas/:id", admin.eliminarConsulta);
 
 // ── Fotos de clientes (sección "Clientes" del inicio) ──────
-router.get("/clientes", clientes.ver);
-router.post("/clientes", subirImagenes.clientes, clientes.subir);
-router.patch("/clientes/:id/mover", clientes.mover);
-router.patch("/clientes/:id", clientes.actualizar);
-router.delete("/clientes/:id", clientes.eliminar);
+// Solo superadmin
+router.get("/clientes", soloSuperadmin, clientes.ver);
+router.post("/clientes", soloSuperadmin, subirImagenes.clientes, clientes.subir);
+router.patch("/clientes/:id/mover", soloSuperadmin, clientes.mover);
+router.patch("/clientes/:id", soloSuperadmin, clientes.actualizar);
+router.delete("/clientes/:id", soloSuperadmin, clientes.eliminar);
 
 // ── Mensajería unificada ───────────────────────────────────
 router.get("/mensajes", mensajes.bandeja);
@@ -72,7 +74,10 @@ router.post("/api/conversaciones/:id/mensajes", mensajes.enviar);
 router.post("/api/conversaciones/:id/leido", mensajes.leido);
 router.patch("/api/conversaciones/:id/bot", mensajes.bot);
 router.delete("/api/conversaciones/:id", mensajes.eliminar);
-router.post("/api/simular", mensajes.simular);
+router.post("/api/simular", soloSuperadmin, mensajes.simular);
+
+// ── Canales y chatbots: solo superadmin ────────────────────
+router.use(["/canales", "/chatbots", "/api/chatbots"], soloSuperadmin);
 
 // ── Canales (WhatsApp, Instagram, Facebook, Telegram) ──────
 router.get("/canales", canales.ver);

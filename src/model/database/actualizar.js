@@ -3,6 +3,8 @@
 // No borra ni modifica datos.
 const fs = require("fs");
 const path = require("path");
+const bcrypt = require("bcryptjs");
+const { Op } = require("sequelize");
 const db = require("./models");
 
 // ¿Existe la columna? (MySQL 8 no tiene "ADD COLUMN IF NOT EXISTS")
@@ -28,7 +30,7 @@ module.exports = async function actualizar() {
   // ── Cambios para bases creadas con versiones anteriores ──
   // Canal "zernio" (Facebook e Instagram a través de Zernio)
   await db.sequelize.query(
-    "ALTER TABLE canal MODIFY tipo ENUM('whatsapp', 'instagram', 'facebook', 'telegram', 'zernio') NOT NULL"
+    "ALTER TABLE canal MODIFY tipo ENUM('whatsapp', 'instagram', 'facebook', 'telegram', 'zernio', 'web') NOT NULL"
   );
   if (!(await existeColumna("contacto", "origen"))) {
     await db.sequelize.query("ALTER TABLE contacto ADD COLUMN origen VARCHAR(20) NULL AFTER usuario");
@@ -37,6 +39,14 @@ module.exports = async function actualizar() {
   // Canal de Zernio (Facebook e Instagram sin pasar la revisión de Meta)
   if ((await db.Canal.count({ where: { tipo: "zernio" } })) === 0) {
     await db.Canal.create({ tipo: "zernio", nombre: "Zernio", estado: "demo" });
+  }
+
+  // Consultas de la web → Mensajes
+  if (!(await existeColumna("consulta", "contacto_id"))) {
+    await db.sequelize.query("ALTER TABLE consulta ADD COLUMN contacto_id INT UNSIGNED NULL AFTER vehiculo_id");
+  }
+  if ((await db.Canal.count({ where: { tipo: "web" } })) === 0) {
+    await db.Canal.create({ tipo: "web", nombre: "Consultas web", estado: "conectado" });
   }
 
   // Si la base es nueva y no tiene canales, se crean los 4 en modo demo
@@ -50,4 +60,29 @@ module.exports = async function actualizar() {
       ].map(([tipo, nombre]) => ({ tipo, nombre, estado: "demo" }))
     );
   }
+
+  // Las consultas que todavía no están en Mensajes se pasan (con su fecha; solo las "nuevas" quedan sin leer)
+  const mensajeria = require("../../services/mensajeriaService");
+  const pendientes = await db.Consulta.findAll({ where: { contacto_id: null }, order: [["creado_en", "ASC"], ["id", "ASC"]] });
+  for (const c of pendientes) await mensajeria.consulta(c, { fecha: c.creado_en, leido: c.estado !== "nueva" });
+  if (pendientes.length) console.log(`   📩 ${pendientes.length} consulta(s) pasadas a Mensajes`);
+
+  await superadmin();
 };
+
+// Usuario superadmin (el único que ve Clientes, Canales y Chatbots).
+// Se crea con SUPERADMIN_USUARIO y SUPERADMIN_CLAVE del .env (la clave no se guarda en el código).
+async function superadmin() {
+  const email = String(process.env.SUPERADMIN_USUARIO || "").toLowerCase().trim();
+  const clave = process.env.SUPERADMIN_CLAVE;
+  if (!email || !clave) return;
+  const existe = await db.Usuario.findOne({ where: { email } });
+  if (existe) {
+    if (existe.rol !== "superadmin") await existe.update({ rol: "superadmin" });
+    return;
+  }
+  await db.Usuario.create({ nombre: process.env.SUPERADMIN_NOMBRE || "Velta Web", email, clave: await bcrypt.hash(clave, 10), rol: "superadmin" });
+  // El resto de los usuarios pasan a ser administradores comunes
+  await db.Usuario.update({ rol: "admin" }, { where: { email: { [Op.ne]: email } } });
+  console.log(`   👑 Superadmin creado: ${email}`);
+}

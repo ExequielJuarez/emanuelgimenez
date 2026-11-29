@@ -29,10 +29,34 @@ function aConversacion(c) {
   };
 }
 
-const aMensaje = (m) => {
-  const o = m.get ? m.get({ plain: true }) : m;
-  return { id: Number(o.id), contacto_id: o.contacto_id, direccion: o.direccion, autor: o.autor, tipo: o.tipo, texto: o.texto, media_url: o.media_url, estado: o.estado, error: o.error, creado_en: o.creado_en };
+const aMensaje = (registro) => {
+  const o = registro.get ? registro.get({ plain: true }) : registro;
+  const m = { id: Number(o.id), contacto_id: o.contacto_id, direccion: o.direccion, autor: o.autor, tipo: o.tipo, texto: o.texto, media_url: o.media_url, estado: o.estado, error: o.error, creado_en: o.creado_en };
+  // Consulta de la web: el id viene en externo_id ("consulta:12")
+  if (o.tipo === "consulta") m.consulta_id = Number(String(o.externo_id || "").split(":")[1]) || null;
+  return m;
 };
+
+// Agrega los datos de la consulta (vehículo, estado, teléfono…) a los mensajes que son consultas de la web
+async function conConsultas(mensajes) {
+  const ids = mensajes.map((m) => m.consulta_id).filter(Boolean);
+  if (!ids.length) return mensajes;
+  const consultas = await db.Consulta.findAll({
+    where: { id: ids },
+    include: [{ model: db.Vehiculo, as: "vehiculo", attributes: ["id", "marca", "modelo", "anio"] }],
+  });
+  const porId = new Map(consultas.map((c) => [c.id, c.get({ plain: true })]));
+  for (const m of mensajes) {
+    if (!m.consulta_id) continue;
+    const c = porId.get(m.consulta_id);
+    // null = la consulta se borró en la sección Consultas
+    m.consulta = c
+      ? { id: c.id, nombre: c.nombre, telefono: c.telefono, motivo: c.motivo, mensaje: c.mensaje, estado: c.estado, nota: c.nota, creado_en: c.creado_en,
+          vehiculo: c.vehiculo ? { id: c.vehiculo.id, titulo: `${c.vehiculo.anio} ${c.vehiculo.marca} ${c.vehiculo.modelo}` } : null }
+      : null;
+  }
+  return mensajes;
+}
 
 const conCanal = { include: [{ model: db.Canal, as: "canal", attributes: ["id", "tipo", "nombre", "estado"] }] };
 
@@ -88,6 +112,11 @@ module.exports = {
         externo_id: n.mensaje.externo_id || null,
         estado: n.saliente ? "enviado" : "recibido",
       });
+      // Consultas viejas que se pasan a Mensajes: conservan su fecha
+      if (n.fecha) {
+        await db.sequelize.query("UPDATE mensaje SET creado_en = ? WHERE id = ?", { replacements: [n.fecha, mensaje.id] });
+        mensaje.setDataValue("creado_en", n.fecha);
+      }
     } catch (e) {
       // La plataforma reenvió un mensaje que ya teníamos: se ignora
       if (e.name === "SequelizeUniqueConstraintError") return null;
@@ -98,14 +127,15 @@ module.exports = {
       ultimo_mensaje: resumen(n.mensaje.texto),
       ultimo_mensaje_en: mensaje.creado_en,
       // Una respuesta hecha fuera del panel no cuenta como no leído
-      no_leidos: n.saliente ? 0 : contacto.no_leidos + 1,
+      no_leidos: n.saliente ? 0 : contacto.no_leidos + (n.leido ? 0 : 1),
     });
     // La conversación va al panel con su canal (para el ícono y el aviso de modo demo)
     const conversacion = aConversacion({ ...contacto.get({ plain: true }), canal: canal.get({ plain: true }) });
-    emitir("mensaje", { conversacion, mensaje: aMensaje(mensaje), noLeidos: await noLeidosTotal() });
+    const [datos] = await conConsultas([aMensaje(mensaje)]);
+    emitir("mensaje", { conversacion, mensaje: datos, noLeidos: await noLeidosTotal() });
 
-    // Chatbot (no responde a mensajes propios)
-    if (n.saliente) return mensaje;
+    // Chatbot: no responde a mensajes propios ni a las consultas de la web (no hay cómo contestar ahí)
+    if (n.saliente || canal.tipo === "web") return mensaje;
     // Es nuevo si este es su primer mensaje guardado (aunque otro aviso haya creado el contacto)
     const esNuevo = (await db.Mensaje.count({ where: { contacto_id: contacto.id } })) === 1;
     const pausado = contacto.bot_pausado_hasta && new Date(contacto.bot_pausado_hasta) > new Date();
@@ -122,6 +152,7 @@ module.exports = {
     const contacto = await db.Contacto.findByPk(contactoId, conCanal);
     if (!contacto) throw new Error("No se encontró la conversación");
     const canal = await db.Canal.findByPk(contacto.canal_id);
+    if (canal.tipo === "web") throw new Error("Las consultas de la web se responden por WhatsApp o por teléfono");
     const conector = conectores[canal.tipo];
     const cred = canalService.credenciales(canal);
 
@@ -174,7 +205,26 @@ module.exports = {
     const where = { contacto_id: contactoId };
     if (antes) where.id = { [Op.lt]: antes };
     const lista = await db.Mensaje.findAll({ where, order: [["id", "DESC"]], limit: 60 });
-    return lista.reverse().map(aMensaje);
+    return conConsultas(lista.reverse().map(aMensaje));
+  },
+
+  // Una consulta del formulario "Consultar con asesor" entra a Mensajes.
+  // Las consultas de un mismo teléfono quedan en la misma conversación.
+  // { fecha, leido }: para pasar consultas viejas sin cambiar su fecha ni marcarlas como nuevas
+  async consulta(c, { fecha = null, leido = false } = {}) {
+    const canal = await db.Canal.findOne({ where: { tipo: "web" } });
+    if (!canal) return null;
+    const tel = String(c.telefono || "").replace(/\D/g, "");
+    const texto = [c.motivo, c.mensaje].filter(Boolean).join("\n");
+    const mensaje = await this.recibir({
+      canal,
+      contacto: { externo_id: tel || `consulta-${c.id}`, nombre: c.nombre, telefono: c.telefono, origen: "web" },
+      mensaje: { externo_id: `consulta:${c.id}`, tipo: "consulta", texto },
+      fecha,
+      leido,
+    });
+    if (mensaje) await db.Consulta.update({ contacto_id: mensaje.contacto_id }, { where: { id: c.id } });
+    return mensaje;
   },
 
   async marcarLeido(id) {

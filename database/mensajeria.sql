@@ -6,7 +6,7 @@
 -- Cada plataforma conectada (una fila por cuenta)
 CREATE TABLE IF NOT EXISTS canal (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  tipo           ENUM('whatsapp', 'instagram', 'facebook', 'telegram', 'zernio') NOT NULL,
+  tipo           ENUM('whatsapp', 'instagram', 'facebook', 'telegram', 'zernio', 'web') NOT NULL,
   nombre         VARCHAR(80)  NOT NULL,
   activo         TINYINT(1)   NOT NULL DEFAULT 1,
   credenciales   TEXT NULL,                          -- JSON cifrado (tokens, ids)

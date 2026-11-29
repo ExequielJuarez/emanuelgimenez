@@ -4,7 +4,7 @@ module.exports = (sequelize, DataTypes) => {
     "Canal",
     {
       id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
-      tipo: { type: DataTypes.ENUM("whatsapp", "instagram", "facebook", "telegram", "zernio"), allowNull: false },
+      tipo: { type: DataTypes.ENUM("whatsapp", "instagram", "facebook", "telegram", "zernio", "web"), allowNull: false },
       nombre: { type: DataTypes.STRING(80), allowNull: false },
       activo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
       credenciales: { type: DataTypes.TEXT, allowNull: true }, // JSON cifrado

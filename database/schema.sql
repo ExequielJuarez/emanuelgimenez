@@ -71,6 +71,7 @@ CREATE TABLE consulta (
   mensaje        VARCHAR(500) NULL,
   motivo         VARCHAR(160) NOT NULL,
   vehiculo_id    INT UNSIGNED NULL,
+  contacto_id    INT UNSIGNED NULL,                  -- conversación en Mensajes
   estado         ENUM('nueva', 'contactado', 'cerrada') NOT NULL DEFAULT 'nueva',
   nota           VARCHAR(500) NULL,                 -- nota interna del vendedor
   creado_en      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

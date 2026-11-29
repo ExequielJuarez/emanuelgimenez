@@ -78,6 +78,14 @@ npm run dev           # http://localhost:3000  ·  panel: http://localhost:3000/
 npm run celular       # muestra la IP para abrirla desde el celular (mismo Wi-Fi)
 ```
 
+**Roles**: el **superadmin** es el único que ve **Clientes, Canales y Chatbots** (y el botón Simular).
+Se crea solo al arrancar con `SUPERADMIN_USUARIO` / `SUPERADMIN_CLAVE` del `.env` (la clave nunca va al código);
+al crearlo, el resto de los usuarios pasan a ser administradores comunes.
+
+**Consultas en Mensajes**: cada consulta del formulario "Consultar con asesor" entra también a la bandeja
+(filtro *Consultas web*), agrupada por teléfono, como una tarjeta con el vehículo, el mensaje, los datos de
+contacto y el estado. Se responde por WhatsApp o llamando (no se puede contestar en la web).
+
 **Ingreso al panel** (lo crea `npm run db:instalar`): usuario **admin** · clave **admin1234**.
 ⚠️ Cambiala apenas entres (panel → Mi cuenta), sobre todo en el servidor publicado.
 

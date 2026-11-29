@@ -1,5 +1,6 @@
 // Canales conectados: guardar credenciales (cifradas), probar la conexión
 // y empezar a recibir (Telegram por polling o webhook; Meta siempre por webhook).
+const { Op } = require("sequelize");
 const db = require("../model/database/models");
 const conectores = require("../conectores");
 const { cifrar, descifrar } = require("../helpers/cifrado");
@@ -28,7 +29,8 @@ module.exports = {
   aObjeto,
 
   async listar() {
-    return (await db.Canal.findAll({ order: [["id", "ASC"]] })).map(aObjeto);
+    // Las consultas de la web no se configuran: no aparecen en Canales ni en los chatbots
+    return (await db.Canal.findAll({ where: { tipo: { [Op.ne]: "web" } }, order: [["id", "ASC"]] })).map(aObjeto);
   },
 
 

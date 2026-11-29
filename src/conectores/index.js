@@ -6,4 +6,5 @@ module.exports = {
   facebook: require("./facebook"),
   telegram: require("./telegram"),
   zernio: require("./zernio"), // Facebook e Instagram a través de Zernio
+  web: require("./web"), // consultas del formulario de la web
 };

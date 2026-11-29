@@ -1,6 +1,8 @@
 <%# Armazón del panel. Cada vista lo abre con admin-inicio y lo cierra con admin-fin %>
 <% const sec = locals.seccion || ''; const nuevas = locals.consultasNuevas || 0; const noLeidos = locals.mensajesNoLeidos || 0;
    // [clave, url, nombre, ícono, número, atributo del contador, ¿va en la barra de abajo del celular?, grupo]
+   // Clientes, Canales y Chatbots: solo superadmin
+   const superadmin = locals.esSuperadmin;
    const items = [
      ['dashboard', '/admin', 'Resumen', 'gauge', 0, '', true, ''],
      ['mensajes', '/admin/mensajes', 'Mensajes', 'inbox', noLeidos, 'data-contador-mensajes', true, ''],
@@ -10,7 +12,7 @@
      ['canales', '/admin/canales', 'Canales', 'plug', 0, '', false, 'Mensajería'],
      ['chatbots', '/admin/chatbots', 'Chatbots', 'bot', 0, '', false, 'Mensajería'],
      ['cuenta', '/admin/cuenta', 'Mi cuenta', 'user', 0, '', false, 'Cuenta'],
-   ];
+   ].filter(([k]) => superadmin || !['clientes', 'canales', 'chatbots'].includes(k));
    const enMas = items.some(([k, , , , , , abajo]) => !abajo && k === sec);
 %>
 <!DOCTYPE html>
