@@ -1,7 +1,7 @@
 <%- include('../partials/admin-inicio') %>
 <% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', zernio: 'Zernio (Facebook / Instagram)', web: 'Consultas web' };
    // Filtros por red real: lo que llega por Zernio se filtra como Instagram o Facebook
-   const filtrosRed = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', web: 'Consultas web' }; %>
+   const filtrosRed = { instagram: 'Instagram', facebook: 'Facebook', web: 'Consultas web' }; %>
 
 <div class="bandeja" id="bandeja" data-abrir="<%= abrir || '' %>" data-concesionaria="<%= concesionaria.nombre %>">
   <%# ═════════ Lista de conversaciones ═════════ %>
