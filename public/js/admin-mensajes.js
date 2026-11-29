@@ -26,7 +26,8 @@
   };
   const soloTel = (tel) => String(tel || "").replace(/[^\d+]/g, "");
   const ESTADOS_CONSULTA = { nueva: "Nueva", contactado: "Contactado", cerrada: "Cerrada" };
-  const estado = { conversaciones: [], filtro: { canal: "", q: "", noLeidos: false }, abierta: null, mensajes: [], hayMas: false };
+  const canalInicial = new URLSearchParams(location.search).get("canal") || "";
+  const estado = { conversaciones: [], filtro: { canal: canalInicial, q: "", noLeidos: false }, abierta: null, mensajes: [], hayMas: false };
 
   // ── Utilidades ──────────────────────────────────────────
   const icono = (n) => $(`#ico-${n}`)?.content.firstElementChild.cloneNode(true) || document.createElement("span");
@@ -145,6 +146,7 @@
     clearTimeout(esperaBusqueda);
     esperaBusqueda = setTimeout(() => { estado.filtro.q = e.target.value.trim(); pintarLista(); }, 120);
   });
+  $$("[data-filtro-canal]").forEach((b) => b.classList.toggle("activo", b.dataset.filtroCanal === estado.filtro.canal));
   $$("[data-filtro-canal]").forEach((b) =>
     b.addEventListener("click", () => {
       estado.filtro.canal = b.dataset.filtroCanal;
@@ -202,9 +204,7 @@
         sel.append(o);
       });
       sel.addEventListener("change", () => cambiarEstadoConsulta(c, sel.value));
-      const ver = el("a", "consulta-msj__ver", "Ver en Consultas");
-      ver.href = `/admin/consultas?q=${encodeURIComponent(c.telefono)}`;
-      pie.append(sel, ver);
+      pie.append(sel);
       b.append(pie);
     }
     b.append(el("span", "msj__pie", hora(m.creado_en, false)));
@@ -216,7 +216,7 @@
     const r = await pedir(`/admin/consultas/${c.id}`, { metodo: "PATCH", datos: { estado: valor } });
     if (!r.ok) return toast(r.mensaje || "No se pudo cambiar el estado", "error");
     c.estado = r.estado;
-    $(`[data-consulta="${c.id}"]`).forEach((x) => { x.value = r.estado; x.className = `estado-select estado-select--${r.estado}`; });
+    $$(`[data-consulta="${c.id}"]`).forEach((x) => { x.value = r.estado; x.className = `estado-select estado-select--${r.estado}`; });
     if (contadorConsultas) contadorConsultas(r.nuevas);
   }
 

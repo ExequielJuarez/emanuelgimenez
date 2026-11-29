@@ -1,5 +1,6 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
+<% const c = concesionaria; %>
 
 <%# ═════════ 1. Portada con foto + botones "Ver stock" y "Vender" ═════════ %>
 <section id="inicio" class="portada">
@@ -15,13 +16,14 @@
     <p>Vehículos verificados y listos para transferir en el acto. Tomamos tu usado en parte de pago y financiamos hasta en 48 cuotas fijas.</p>
 
     <div class="portada__botones">
-      <a href="#vehiculos-disp" class="btn-portada btn-portada--naranja" data-ver-todo><%- icono('car') %><span>Ver Stock</span></a>
+      <a href="/vehiculos" class="btn-portada btn-portada--naranja"><%- icono('car') %><span>Ver Stock</span></a>
       <button type="button" class="btn-portada btn-portada--blanco" data-asesor="Quiero Vender / Entregar mi Vehículo"><%- icono('badge-dollar-sign', 'icono--naranja') %><span>Vender</span></button>
     </div>
   </div>
 </section>
 
 <%# ═════════ 2. Carrusel de destacados (flechas + deslizar con el dedo) ═════════ %>
+<% if (destacados.length) { %>
 <section id="destacados" class="contenedor seccion seccion--destacados">
   <div class="seccion__cab">
     <div>
@@ -35,114 +37,20 @@
   </div>
 
   <div class="carrusel" id="carrusel" tabindex="0" aria-label="Vehículos destacados">
-    <% destacados.forEach(v => { %>
-      <%- include('partials/tarjeta-destacado', { v }) %>
-    <% }) %>
-  </div>
-</section>
-
-<%# ═════════ 3. Vehículos disponibles: buscador, filtros, orden y grilla ═════════ %>
-<section id="vehiculos-disp" class="contenedor seccion seccion--stock">
-  <div class="seccion__cab">
-    <div>
-      <span class="sobretitulo sobretitulo--naranja">Stock Actualizado</span>
-      <h2 class="titulo-seccion">Vehículos disp.</h2>
-    </div>
-    <button type="button" class="btn-ver-todo" id="btnVerTodo" aria-controls="grilla" aria-expanded="false">
-      <span id="btnVerTodoTexto">Ver todo</span><%- icono('arrow-right') %>
-    </button>
-  </div>
-
-  <form class="buscador" id="buscador" role="search" action="/#vehiculos-disp" onsubmit="return false">
-    <div class="buscador__fila">
-      <label class="buscador__campo">
-        <span class="sr-only">Buscar por marca, modelo o versión</span>
-        <%- icono('search') %>
-        <input type="search" id="fBuscar" placeholder="Marca, modelo o versión" autocomplete="off" enterkeyhint="search">
-      </label>
-      <button type="submit" class="buscador__btn">Buscar</button>
-    </div>
-
-    <div>
-      <button type="button" class="buscador__filtros-btn" id="btnFiltros" aria-expanded="false" aria-controls="panelFiltros">
-        <%- icono('sliders', 'icono--naranja') %><span>Filtros</span><span class="buscador__contador" id="contadorFiltros" hidden></span><%- icono('chevron-down', 'buscador__chevron') %>
-      </button>
-
-      <div class="filtros" id="panelFiltros" hidden>
-        <div class="filtros__grupo">
-          <label for="fMarca">Marca</label>
-          <select id="fMarca">
-            <option value="">Todas las marcas</option>
-            <% opciones.marcas.forEach(m => { %><option value="<%= m %>"><%= m %></option><% }) %>
-          </select>
-        </div>
-
-        <div class="filtros__grupo">
-          <span class="filtros__etiqueta">Precio</span>
-          <div class="filtros__par">
-            <label class="filtros__precio">
-              <span aria-hidden="true">$</span>
-              <input type="number" id="fPrecioMin" placeholder="Desde" inputmode="numeric" min="0" aria-label="Precio desde">
-            </label>
-            <label class="filtros__precio">
-              <span aria-hidden="true">$</span>
-              <input type="number" id="fPrecioMax" placeholder="Hasta" inputmode="numeric" min="0" aria-label="Precio hasta">
-            </label>
-          </div>
-        </div>
-
-        <div class="filtros__grupo">
-          <span class="filtros__etiqueta">Año</span>
-          <div class="filtros__par">
-            <select id="fAnioMin" aria-label="Año desde">
-              <option value="">Desde</option>
-              <% [...opciones.anios].reverse().forEach(a => { %><option value="<%= a %>"><%= a %></option><% }) %>
-            </select>
-            <select id="fAnioMax" aria-label="Año hasta">
-              <option value="">Hasta</option>
-              <% opciones.anios.forEach(a => { %><option value="<%= a %>"><%= a %></option><% }) %>
-            </select>
-          </div>
-        </div>
-
-        <div class="filtros__pie">
-          <button type="button" class="filtros__limpiar" data-limpiar>Limpiar todos los filtros</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="buscador__resultado">
-      <p aria-live="polite"><strong id="contador"><%= vehiculos.length %></strong> vehículos encontrados</p>
-      <select id="fOrden" aria-label="Ordenar">
-        <% opciones.ordenes.forEach(o => { %><option value="<%= o.valor %>"><%= o.texto %></option><% }) %>
-      </select>
-    </div>
-  </form>
-
-  <div class="grilla" id="grilla" data-vista-previa="<%= vistaPrevia %>">
-    <% vehiculos.forEach((v, i) => { %>
-      <%- include('partials/tarjeta-vehiculo', { v, i }) %>
+    <% destacados.forEach((v, i) => { %>
+      <%- include('partials/tarjeta-auto', { v, i }) %>
     <% }) %>
   </div>
 
-  <div class="ver-mas" id="verMas">
-    <button type="button" class="btn-ver-mas" data-ver-todo>
-      <span>Ver todo el stock disponible</span><%- icono('chevron-down', 'icono--naranja') %>
-    </button>
-  </div>
-
-  <div class="sin-resultados" id="sinResultados" hidden>
-    <div class="sin-resultados__icono"><%- icono('search-x') %></div>
-    <h3>No encontramos vehículos con esos filtros</h3>
-    <p>Probá modificando la búsqueda o consultá directamente con nuestro equipo.</p>
-    <div class="sin-resultados__botones">
-      <button type="button" class="btn btn--gris" data-limpiar>Limpiar filtros</button>
-      <button type="button" class="btn btn--naranja" data-asesor="Búsqueda Personalizada de Vehículo">Consultar con asesor</button>
-    </div>
+  <div class="ver-mas">
+    <a href="/vehiculos" class="btn-ver-mas">
+      <span>Ver todos los vehículos<% if (totalVehiculos) { %> (<%= totalVehiculos %>)<% } %></span><%- icono('arrow-right', 'icono--naranja') %>
+    </a>
   </div>
 </section>
+<% } %>
 
-<%# ═════════ 4. Banner: vender o entregar tu usado ═════════ %>
+<%# ═════════ 3. Banner: vender o entregar tu usado ═════════ %>
 <section id="consignaciones" class="contenedor seccion seccion--vender">
   <div class="vender">
     <div class="vender__texto">
@@ -154,7 +62,126 @@
   </div>
 </section>
 
-<%# ═════════ 5. Clientes: fotos de entregas (se cargan desde el panel) ═════════ %>
+<%# ═════════ 4. Financiación y permutas + formulario con un asesor ═════════ %>
+<section id="financiacion" class="banda">
+  <div class="contenedor financiacion">
+    <div class="financiacion__texto">
+      <span class="sobretitulo sobretitulo--naranja">Facilidades comerciales</span>
+      <h2 class="titulo-seccion">Financiación a medida y <span>toma de permutas</span></h2>
+      <p class="seccion__bajada">Un asesor comercial analiza tu operación de forma personalizada para armarte la mejor propuesta según tu anticipo o vehículo actual, sin vueltas y con aprobación ágil.</p>
+
+      <div class="beneficios">
+        <article class="beneficio">
+          <span class="beneficio__icono beneficio__icono--azul"><%- icono('badge-dollar-sign') %></span>
+          <h3>Financiación en cuotas fijas</h3>
+          <p>Créditos prendarios con entrega mínima, plazos flexibles de 12 a 48 cuotas y gestión directa en nuestra oficina solo con tu DNI.</p>
+        </article>
+        <article class="beneficio">
+          <span class="beneficio__icono beneficio__icono--naranja"><%- icono('refresh') %></span>
+          <h3>Tu usado en parte de pago</h3>
+          <p>Recibimos tu auto, camioneta o utilitario al mejor valor de mercado. Coordinamos una revisión presencial rápida para cerrar la diferencia.</p>
+        </article>
+      </div>
+
+      <ul class="etiquetas">
+        <li><%- icono('check-circle') %>Combinable: usado + cuotas</li>
+        <li><%- icono('check-circle') %>Respuesta en el día</li>
+      </ul>
+    </div>
+
+    <div class="asesor-caja">
+      <span class="asesor-caja__etq"><%- icono('message-circle') %>Atención directa</span>
+      <h3>Hablá con un asesor comercial</h3>
+      <p>Completá tus datos y te contactamos por WhatsApp con las opciones disponibles para vos.</p>
+
+      <form id="formFinanciacion" class="asesor-form" action="/consultas" method="POST" novalidate data-whatsapp="<%= c.whatsappNumero %>" data-concesionaria="<%= c.nombre %>">
+        <div class="asesor-form__fila">
+          <label class="campo-oscuro">
+            <span>Nombre y Apellido *</span>
+            <input type="text" name="nombre" required maxlength="80" autocomplete="name" placeholder="Ej. Martín Sosa">
+            <small data-error="nombre"></small>
+          </label>
+          <label class="campo-oscuro">
+            <span>Teléfono / WhatsApp *</span>
+            <input type="tel" name="telefono" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="Ej. 381 512-4490">
+            <small data-error="telefono"></small>
+          </label>
+        </div>
+
+        <fieldset class="opciones">
+          <legend>¿Qué estás buscando? *</legend>
+          <label><input type="radio" name="motivo" value="Financiación" checked><span>Financiación</span></label>
+          <label><input type="radio" name="motivo" value="Permuta (usado en parte de pago)"><span>Permuta</span></label>
+          <label><input type="radio" name="motivo" value="Financiación + permuta"><span>Ambas</span></label>
+        </fieldset>
+
+        <label class="campo-oscuro">
+          <span>Vehículo de interés o consulta</span>
+          <textarea name="mensaje" rows="3" maxlength="500" placeholder="Ej. Me interesa una Hilux 2023 y tengo un Corolla 2019 para entregar..."></textarea>
+          <small data-error="mensaje"></small>
+        </label>
+
+        <p class="asesor-form__aviso" id="financiacionAviso" role="alert" hidden></p>
+        <button type="submit" class="btn btn--verde btn--bloque btn--grande"><%- icono('whatsapp') %>Enviar consulta por WhatsApp</button>
+      </form>
+
+      <div class="asesor-caja__listo" id="financiacionListo" hidden>
+        <%- icono('check-circle') %>
+        <h4>¡Consulta enviada!</h4>
+        <p>Un asesor te va a escribir a la brevedad. Si no se abrió WhatsApp, <a href="<%= c.whatsapp() %>" target="_blank" rel="noopener">escribinos acá</a>.</p>
+        <button type="button" class="btn btn--azul btn--chico" id="financiacionOtra">Enviar otra consulta</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%# ═════════ 5. Nuestra concesionaria ═════════ %>
+<section id="nosotros" class="banda banda--gris">
+  <div class="contenedor nosotros">
+    <div class="nosotros__foto">
+      <img src="/img/portada/portada.webp" alt="Salón de <%= c.nombre %>" loading="lazy" decoding="async" width="1600" height="1067">
+      <span class="nosotros__nombre"><%= c.nombre %></span>
+      <div class="nosotros__datos">
+        <div><strong class="naranja"><%= c.trayectoria %></strong><span>De trayectoria en el rubro automotor</span></div>
+        <div><strong><%= c.unidadesEntregadas %></strong><span>Unidades entregadas</span></div>
+      </div>
+    </div>
+
+    <div class="nosotros__texto">
+      <span class="sobretitulo sobretitulo--naranja">Quiénes somos</span>
+      <h2 class="titulo-seccion">Nuestra concesionaria</h2>
+      <p class="seccion__bajada">En <strong><%= c.nombre %></strong> trabajamos con un compromiso claro: acercarte vehículos seleccionados con total transparencia, respaldo mecánico y gestoría propia para que disfrutes tu próxima unidad desde el primer día.</p>
+
+      <div class="valores">
+        <article class="valor">
+          <span class="valor__icono"><%- icono('check-check') %></span>
+          <h3>Documentación al día</h3>
+          <p>Informes de dominio verificados, libre deuda y transferencia inmediata garantizada.</p>
+        </article>
+        <article class="valor">
+          <span class="valor__icono valor__icono--naranja"><%- icono('shield') %></span>
+          <h3>Unidades seleccionadas</h3>
+          <p>Cada auto, camioneta y utilitario pasa por una revisión integral antes de ingresar al salón.</p>
+        </article>
+        <article class="valor">
+          <span class="valor__icono"><%- icono('user') %></span>
+          <h3>Atención personalizada</h3>
+          <p>Asesoramiento directo en cada etapa, desde la primera consulta hasta la entrega de llaves.</p>
+        </article>
+      </div>
+
+      <div class="contacto-rapido">
+        <div>
+          <span><%- icono('phone', 'icono--naranja') %><%= c.telefono %></span>
+          <span><%- icono('clock') %><%= c.horarios %> &bull; <%= c.sabados %></span>
+        </div>
+        <button type="button" class="link-azul" data-asesor="Consulta General desde Nuestra Concesionaria">Contactar ahora<%- icono('arrow-right') %></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%# ═════════ 6. Clientes: fotos de entregas (se cargan desde el panel) ═════════ %>
 <% if (clientes.length) { %>
 <section id="clientes" class="contenedor seccion seccion--clientes">
   <div class="seccion__cab">
@@ -171,10 +198,10 @@
   </div>
 
   <ul class="clientes" id="clientesLista">
-    <% clientes.forEach((c, i) => { %>
+    <% clientes.forEach((cl, i) => { %>
       <li class="cliente">
-        <button type="button" class="cliente__foto" data-cliente="<%= i %>" aria-label="Ver foto<%= c.titulo ? ': ' + c.titulo : '' %>">
-          <img src="<%= c.url %>" alt="<%= c.titulo ? `Entrega a ${c.titulo}` : 'Cliente de Emanuel Gimenez Automotores' %>" loading="lazy" decoding="async" width="820" height="1024">
+        <button type="button" class="cliente__foto" data-cliente="<%= i %>" aria-label="Ver foto<%= cl.titulo ? ': ' + cl.titulo : '' %>">
+          <img src="<%= cl.url %>" alt="<%= cl.titulo ? `Entrega a ${cl.titulo}` : 'Cliente de Emanuel Gimenez Automotores' %>" loading="lazy" decoding="async" width="820" height="1024">
         </button>
       </li>
     <% }) %>
@@ -192,8 +219,52 @@
     <% } %>
   </div>
 </div>
-<script type="application/json" id="datosClientes"><%- JSON.stringify(clientes.map(c => ({ url: c.url, titulo: c.titulo || '' }))).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="datosClientes"><%- JSON.stringify(clientes.map(cl => ({ url: cl.url, titulo: cl.titulo || '' }))).replace(/</g, '\\u003c') %></script>
 <% } %>
+
+<%# ═════════ 7. Dónde encontrarnos ═════════ %>
+<section id="ubicacion" class="banda banda--gris">
+  <div class="contenedor">
+    <span class="sobretitulo sobretitulo--naranja">Visitanos en nuestro salón</span>
+    <h2 class="titulo-seccion">Dónde encontrarnos</h2>
+
+    <div class="ubicacion">
+      <div class="ubicacion__datos">
+        <div class="dato-ubic">
+          <span class="dato-ubic__icono"><%- icono('map-pin') %></span>
+          <div>
+            <span class="dato-ubic__etq">Dirección del salón</span>
+            <strong><%= c.direccion %></strong>
+            <span><%= c.ciudad %></span>
+          </div>
+        </div>
+        <div class="dato-ubic">
+          <span class="dato-ubic__icono dato-ubic__icono--naranja"><%- icono('clock') %></span>
+          <div>
+            <span class="dato-ubic__etq">Horarios de atención</span>
+            <strong><%= c.horariosSemana %></strong>
+            <span><%= c.horariosSabado %></span>
+          </div>
+        </div>
+        <div class="dato-ubic">
+          <span class="dato-ubic__icono dato-ubic__icono--verde"><%- icono('phone') %></span>
+          <div>
+            <span class="dato-ubic__etq">Teléfono y WhatsApp</span>
+            <strong><a href="tel:+<%= c.whatsappNumero %>"><%= c.telefonoCompleto %></a></strong>
+          </div>
+        </div>
+        <div class="ubicacion__botones">
+          <a href="<%= c.mapaLink %>" target="_blank" rel="noopener" class="btn btn--azul"><%- icono('send', 'icono--naranja') %>Cómo llegar en Google Maps</a>
+          <button type="button" class="btn btn--naranja" data-asesor="Agendar una visita al salón"><%- icono('calendar') %>Agendar visita</button>
+        </div>
+      </div>
+
+      <div class="ubicacion__mapa">
+        <iframe src="<%= c.mapaEmbed %>" title="Mapa: <%= c.direccion %>, <%= c.ciudad %>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+</section>
 
 <%- include('partials/modal-ficha') %>
 

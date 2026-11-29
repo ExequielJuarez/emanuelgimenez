@@ -2,23 +2,56 @@ const vehiculoService = require("../services/vehiculoService");
 const clienteService = require("../services/clienteService");
 
 module.exports = {
+  // GET / → portada, destacados, financiación, nosotros, clientes y ubicación
   async inicio(req, res, next) {
     try {
       // Unidades publicadas desde el panel (primero las destacadas)
       const [vehiculos, clientes] = await Promise.all([vehiculoService.publicados(), clienteService.publicadas()]);
+      const destacados = vehiculos.filter((v) => v.destacado);
       res.render("inicio", {
         titulo: "Concesionaria Automotor",
         estilo: "inicio",
-        script: "inicio",
-        destacados: vehiculos.filter((v) => v.destacado),
-        vehiculos,
-        // Cuántas unidades se ven antes de tocar "Ver todo"
-        vistaPrevia: 6,
-        opciones: vehiculoService.opciones(vehiculos),
+        script: ["ficha", "inicio"],
+        // Si no se marcó ninguna como destacada, el carrusel muestra las primeras del stock
+        destacados: destacados.length ? destacados : vehiculos.slice(0, 8),
+        totalVehiculos: vehiculos.length,
         // Datos para la ficha (modal) que arma el JS del navegador
         fichas: vehiculoService.fichas(vehiculos),
-        // Fotos de clientes (sección al final; si no hay, no se muestra)
+        // Fotos de clientes (si no hay, la sección no se muestra)
         clientes,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // GET /vehiculos → catálogo completo con filtros
+  async catalogo(req, res, next) {
+    try {
+      const vehiculos = await vehiculoService.publicados();
+      const categorias = vehiculoService.CATEGORIAS.map((c) => ({ ...c, cantidad: vehiculos.filter((v) => v.categoria === c.clave).length })).filter((c) => c.cantidad);
+      const marcas = [...new Set(vehiculos.map((v) => v.marca))].sort((a, b) => a.localeCompare(b, "es"));
+      const precios = vehiculos.map((v) => v.precio);
+      // Rangos de año: los 2 últimos años · los 2 anteriores · más viejos
+      const anio = Math.max(new Date().getFullYear(), ...vehiculos.map((v) => v.anio));
+      res.render("vehiculos", {
+        titulo: "Vehículos disponibles",
+        descripcion: "Todo el stock de Emanuel Gimenez Automotores: autos, camionetas y utilitarios seleccionados, con financiación y permuta.",
+        estilo: ["inicio", "catalogo"],
+        script: ["ficha", "catalogo"],
+        seccionActiva: "vehiculos",
+        vehiculos,
+        categorias,
+        marcas,
+        anios: [
+          { valor: `${anio - 1}-`, texto: `${anio - 1} en adelante` },
+          { valor: `${anio - 3}-${anio - 2}`, texto: `${anio - 3} – ${anio - 2}` },
+          { valor: `-${anio - 4}`, texto: `Hasta ${anio - 4}` },
+        ],
+        precioMax: precios.length ? Math.ceil(Math.max(...precios) / 500) * 500 : 0,
+        precioMin: precios.length ? Math.floor(Math.min(...precios) / 500) * 500 : 0,
+        categoriaInicial: categorias.some((c) => c.clave === req.query.categoria) ? req.query.categoria : "",
+        fichas: vehiculoService.fichas(vehiculos),
       });
     } catch (error) {
       next(error);

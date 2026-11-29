@@ -96,7 +96,7 @@
     // Tocar un link o botón del menú lo cierra
     drawer.addEventListener("click", (e) => { if (e.target.closest("a, [data-asesor]")) cerrarMenu(); });
     // Si se agranda la pantalla (girar la tablet) se cierra solo
-    window.matchMedia("(min-width: 900px)").addEventListener("change", (m) => m.matches && cerrarMenu());
+    window.matchMedia("(min-width: 1080px)").addEventListener("change", (m) => m.matches && cerrarMenu());
   }
 
   // ═════════ CONSULTAR CON ASESOR ═════════
@@ -189,7 +189,8 @@
   }
 
   // ═════════ LINK ACTIVO DEL MENÚ SEGÚN LA SECCIÓN VISIBLE ═════════
-  const links = $$(".nav a");
+  // Solo en el inicio: los links "/#seccion" (el de /vehiculos no tiene #)
+  const links = location.pathname === "/" ? $$(".nav a").filter((a) => a.hash) : [];
   const secciones = links.map((a) => $(a.hash)).filter(Boolean);
   if (secciones.length && "IntersectionObserver" in window) {
     const obs = new IntersectionObserver(

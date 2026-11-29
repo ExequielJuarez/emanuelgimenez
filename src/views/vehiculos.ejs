@@ -1,0 +1,142 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<%# ═════════ Catálogo completo: filtros (al costado en PC, arriba en celular) + unidades por categoría ═════════ %>
+<section class="catalogo-cab">
+  <div class="contenedor">
+    <span class="sobretitulo sobretitulo--naranja">Stock actualizado</span>
+    <h1 class="titulo-seccion">Vehículos disponibles</h1>
+    <p class="seccion__bajada">Todas las unidades verificadas, listas para transferir. Financiación y permuta en todas.</p>
+  </div>
+</section>
+
+<div class="contenedor catalogo" id="catalogo" data-categoria="<%= categoriaInicial %>">
+  <%# ── Filtros ── %>
+  <aside class="filtros-cat" aria-label="Filtros">
+    <div class="filtros-cat__barra">
+      <button type="button" class="filtros-cat__toggle" id="btnFiltros" aria-expanded="false" aria-controls="panelFiltros">
+        <%- icono('sliders', 'icono--naranja') %><span>Filtros</span><b class="filtros-cat__n" id="contadorFiltros" hidden></b><%- icono('chevron-down', 'filtros-cat__chevron') %>
+      </button>
+      <label class="orden orden--celu">
+        <span class="sr-only">Ordenar por</span>
+        <select data-ordenar aria-label="Ordenar por"></select>
+      </label>
+    </div>
+
+    <div class="filtros-cat__panel" id="panelFiltros">
+      <div class="filtros-cat__cab">
+        <h2><%- icono('sliders') %>Filtros</h2>
+        <button type="button" class="filtros-cat__limpiar" data-limpiar>Limpiar filtros</button>
+      </div>
+
+      <div class="filtro">
+        <label class="filtro__titulo" for="fBuscar">Buscar unidad</label>
+        <div class="filtro__buscar">
+          <%- icono('search') %>
+          <input type="search" id="fBuscar" placeholder="Ej. Hilux, Corolla, Amarok..." autocomplete="off" enterkeyhint="search">
+        </div>
+      </div>
+
+      <div class="filtro">
+        <span class="filtro__titulo">Categoría</span>
+        <div class="filtro__lista" role="group" aria-label="Categoría">
+          <button type="button" class="opcion-cat activo" data-cat="">Todas las categorías<b><%= vehiculos.length %></b></button>
+          <% categorias.forEach(cat => { %>
+            <button type="button" class="opcion-cat" data-cat="<%= cat.clave %>"><%= cat.nombre %><b><%= cat.cantidad %></b></button>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="filtro">
+        <label class="filtro__titulo" for="fMarca">Marca</label>
+        <select id="fMarca" class="filtro__select">
+          <option value="">Todas las marcas (<%= marcas.length %>)</option>
+          <% marcas.forEach(m => { %><option value="<%= m %>"><%= m %></option><% }) %>
+        </select>
+      </div>
+
+      <div class="filtro">
+        <span class="filtro__titulo">Año del modelo</span>
+        <div class="filtro__chips" role="group" aria-label="Año del modelo">
+          <button type="button" class="chip-filtro activo" data-anio="">Todos</button>
+          <% anios.forEach(a => { %><button type="button" class="chip-filtro" data-anio="<%= a.valor %>"><%= a.texto %></button><% }) %>
+        </div>
+      </div>
+
+      <div class="filtro">
+        <span class="filtro__titulo">Transmisión</span>
+        <div class="filtro__chips filtro__chips--3" role="group" aria-label="Transmisión">
+          <button type="button" class="chip-filtro activo" data-trans="">Todas</button>
+          <button type="button" class="chip-filtro" data-trans="Automática">Automática</button>
+          <button type="button" class="chip-filtro" data-trans="Manual">Manual</button>
+        </div>
+      </div>
+
+      <% if (precioMax > precioMin) { %>
+      <div class="filtro">
+        <div class="filtro__titulo filtro__titulo--fila">
+          <label for="fPrecio">Precio máximo</label>
+          <output id="precioTexto" for="fPrecio">Sin límite</output>
+        </div>
+        <input type="range" id="fPrecio" class="filtro__rango" min="<%= precioMin %>" max="<%= precioMax %>" step="500" value="<%= precioMax %>">
+        <div class="filtro__extremos"><span><%= formatoPrecio(precioMin) %></span><span><%= formatoPrecio(precioMax) %></span></div>
+      </div>
+      <% } %>
+
+      <button type="button" class="btn btn--naranja btn--bloque filtros-cat__ver" id="btnVerResultados">Ver <span data-total><%= vehiculos.length %></span> unidades</button>
+    </div>
+  </aside>
+
+  <%# ── Resultados ── %>
+  <div class="resultados">
+    <div class="resultados__barra">
+      <p aria-live="polite">Mostrando <strong data-total><%= vehiculos.length %></strong> <span id="textoUnidades">unidades disponibles</span></p>
+      <label class="orden orden--pc">
+        <span>Ordenar por:</span>
+        <select id="fOrden" data-ordenar>
+          <option value="categoria">Por categoría</option>
+          <option value="destacados">Destacados</option>
+          <option value="nuevos">Más nuevos</option>
+          <option value="precio-asc">Menor precio</option>
+          <option value="precio-desc">Mayor precio</option>
+        </select>
+      </label>
+    </div>
+
+    <%# Por categoría: un bloque por categoría · Otro orden: todo en el bloque "todos" %>
+    <% categorias.forEach(cat => { %>
+      <section class="grupo" data-grupo="<%= cat.clave %>">
+        <div class="grupo__cab">
+          <div>
+            <h2><%= cat.nombre %></h2>
+            <p><%= cat.desc %></p>
+          </div>
+          <span class="grupo__n" data-grupo-n><%= cat.cantidad %> unidades</span>
+        </div>
+        <div class="grilla-autos" data-grilla>
+          <% vehiculos.forEach((v, i) => { if (v.categoria === cat.clave) { %>
+            <%- include('partials/tarjeta-auto', { v, i }) %>
+          <% } }) %>
+        </div>
+      </section>
+    <% }) %>
+    <section class="grupo" data-grupo="todos" hidden>
+      <div class="grilla-autos" data-grilla></div>
+    </section>
+
+    <div class="sin-resultados" id="sinResultados" hidden>
+      <div class="sin-resultados__icono"><%- icono('search-x') %></div>
+      <h3>No encontramos vehículos con esos filtros</h3>
+      <p>Probá modificando la búsqueda o consultá directamente con nuestro equipo.</p>
+      <div class="sin-resultados__botones">
+        <button type="button" class="btn btn--gris" data-limpiar>Limpiar filtros</button>
+        <button type="button" class="btn btn--naranja" data-asesor="Búsqueda Personalizada de Vehículo">Consultar con asesor</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/modal-ficha') %>
+<script type="application/json" id="datosFichas"><%- JSON.stringify(fichas).replace(/</g, '\\u003c') %></script>
+
+<%- include('partials/footer') %>

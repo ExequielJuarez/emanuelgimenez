@@ -2,11 +2,16 @@
 
 Showroom digital de la concesionaria + **panel de administración**.
 
-- **Web pública**: portada, carrusel de destacados, stock con buscador/filtros/orden, ficha de cada unidad
-  (con galería de fotos), banner "Vender mi auto", sección **Clientes** (fotos de entregas) y formulario
-  "Consultar con asesor" (se guarda en la base y ofrece seguir por WhatsApp).
+- **Inicio** (`/`): portada, carrusel de destacados (tarjetas con foto grande) + botón "Ver todos los vehículos",
+  banner "Vender mi auto", **Financiación y permutas** con formulario de asesor (guarda la consulta y abre WhatsApp),
+  **Nuestra concesionaria**, **Clientes** (fotos de entregas) y **Dónde encontrarnos** (datos + mapa).
+- **Catálogo** (`/vehiculos`): todo el stock agrupado por categoría (autos, camionetas, utilitarios, camiones) con
+  filtros de búsqueda, categoría, marca, año, transmisión y precio máximo, y orden. En PC los filtros van al costado;
+  en el celular, arriba (se despliegan). `?categoria=camionetas` abre con esa categoría.
+- Ficha de cada unidad (galería de fotos) y "Consultar con asesor" en todas las páginas.
+  Dirección, teléfono, horarios y datos de "Nuestra concesionaria": `src/helpers/concesionaria.js`.
 - **Panel** (`/admin`): resumen, vehículos (alta, edición, fotos, publicar/ocultar, destacar, borrar),
-  consultas (estado, nota interna, WhatsApp directo), fotos de clientes y cambio de clave.
+  consultas (dentro de Mensajes), fotos de clientes y cambio de clave.
 - **Mensajería unificada** (`/admin/mensajes`): WhatsApp, Instagram, Facebook y Telegram en una sola
   bandeja en tiempo real, con **chatbots** de respuesta automática.
 

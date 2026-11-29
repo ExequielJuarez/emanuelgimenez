@@ -297,11 +297,12 @@ ul { list-style: none; padding: 0; }
 @media (min-width: 640px) {
   .header__asesor { font-size: 0.875rem; padding: 0.625rem 1.25rem; }
 }
-@media (min-width: 900px) {
-  .nav { display: flex; align-items: center; gap: 1.75rem; }
+/* 6 links: el menú completo aparece desde 1080px (antes, el menú del celular) */
+@media (min-width: 1080px) {
+  .nav { display: flex; align-items: center; gap: 1.5rem; }
   .header__menu-btn { display: none; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .nav { gap: 2rem; }
 }
 
@@ -352,7 +353,7 @@ ul { list-style: none; padding: 0; }
 .drawer__pie { margin-top: auto; font-size: 0.75rem; color: var(--azul-apagado); }
 .drawer__pie span { display: flex; gap: 0.5rem; align-items: flex-start; }
 .drawer__pie .icono { width: 1rem; height: 1rem; margin-top: 0.1rem; color: var(--naranja); }
-@media (min-width: 900px) { .drawer, .drawer-fondo { display: none !important; } }
+@media (min-width: 1080px) { .drawer, .drawer-fondo { display: none !important; } }
 
 /* ═════════ FOOTER ═════════ */
 .footer {

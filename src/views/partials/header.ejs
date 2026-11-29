@@ -1,15 +1,24 @@
 <a href="#contenido" class="saltar">Saltar al contenido</a>
+<% const enCatalogo = locals.seccionActiva === 'vehiculos';
+   // Menú: en el inicio se marca la sección visible; en /vehiculos queda marcado "Vehículos"
+   const menu = [
+     ['/#inicio', 'Inicio'],
+     ['/#destacados', 'Destacados'],
+     ['/vehiculos', 'Vehículos'],
+     ['/#financiacion', 'Financiación'],
+     ['/#nosotros', 'Nosotros'],
+     ['/#ubicacion', 'Ubicación'],
+   ]; %>
 
 <%# ═════════ Header fijo ═════════ %>
 <header class="header" id="header">
   <div class="contenedor header__barra">
-    <a href="/#inicio" class="marca-link" data-vista-inicio aria-label="<%= concesionaria.nombre %> — Inicio"><%- include('logo') %></a>
+    <a href="/#inicio" class="marca-link" aria-label="<%= concesionaria.nombre %> — Inicio"><%- include('logo') %></a>
 
     <nav class="nav" aria-label="Principal">
-      <a href="/#inicio" class="activo" data-vista-inicio>Inicio</a>
-      <a href="/#destacados" data-vista-inicio>Destacados</a>
-      <a href="/#vehiculos-disp" data-ver-todo>Vehículos Disponibles</a>
-      <a href="/#consignaciones">Vender mi Auto</a>
+      <% menu.forEach(([url, texto], i) => { %>
+        <a href="<%= url %>" class="<%= (enCatalogo ? url === '/vehiculos' : i === 0) ? 'activo' : '' %>" <%- enCatalogo && url === '/vehiculos' ? 'aria-current="page"' : '' %>><%= texto %></a>
+      <% }) %>
     </nav>
 
     <div class="header__acciones">
@@ -27,14 +36,13 @@
 <div class="drawer-fondo" id="drawerFondo" hidden></div>
 <aside class="drawer" id="drawer" aria-label="Menú" aria-hidden="true" inert>
   <div class="drawer__cab">
-    <a href="/#inicio" data-vista-inicio aria-label="Inicio"><%- include('logo', { chico: true }) %></a>
+    <a href="/#inicio" aria-label="Inicio"><%- include('logo', { chico: true }) %></a>
     <button type="button" class="icono-btn" id="drawerCerrar" aria-label="Cerrar menú"><%- icono('x') %></button>
   </div>
   <nav class="drawer__lista" aria-label="Secciones">
-    <a href="/#inicio" data-vista-inicio>Inicio<%- icono('chevron-right') %></a>
-    <a href="/#destacados" data-vista-inicio>Destacados<%- icono('chevron-right') %></a>
-    <a href="/#vehiculos-disp" data-ver-todo>Vehículos Disponibles<%- icono('chevron-right') %></a>
-    <a href="/#consignaciones">Vender mi Auto<%- icono('chevron-right') %></a>
+    <% menu.forEach(([url, texto]) => { %>
+      <a href="<%= url %>"><%= texto %><%- icono('chevron-right') %></a>
+    <% }) %>
   </nav>
   <button type="button" class="btn btn--naranja btn--bloque" data-asesor="Asesoramiento Comercial"><%- icono('message-circle') %>Consultar con asesor</button>
   <div class="drawer__pie">

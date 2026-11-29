@@ -25,6 +25,7 @@
 <%- include('modal-asesor') %>
 
 <script src="/js/base.js?v=<%= v %>"></script>
-<% if (locals.script) { %><script src="/js/<%= script %>.js?v=<%= v %>"></script><% } %>
+<%# script puede ser un nombre o una lista: "inicio" o ["ficha", "inicio"] %>
+<% [].concat(locals.script || []).forEach(js => { %><script src="/js/<%= js %>.js?v=<%= v %>"></script><% }) %>
 </body>
 </html>

@@ -136,16 +136,6 @@ module.exports = {
   },
 
   // ── CONSULTAS ───────────────────────────────────────────
-  async consultas(req, res, next) {
-    try {
-      const filtros = { estado: String(req.query.estado || ""), q: String(req.query.q || "") };
-      const [lista, cuenta] = await Promise.all([consultaService.listar(filtros), consultaService.contar()]);
-      res.render("admin/consultas", { titulo: "Consultas", seccion: "consultas", lista, cuenta, filtros, estados: consultaService.ESTADOS });
-    } catch (error) {
-      next(error);
-    }
-  },
-
   // PATCH /admin/consultas/:id → JSON { estado?, nota? }
   async actualizarConsulta(req, res, next) {
     try {

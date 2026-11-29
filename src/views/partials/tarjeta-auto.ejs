@@ -1,0 +1,38 @@
+<%# Tarjeta vertical de una unidad: foto grande arriba, título, datos y botón abajo.
+    Se usa en el carrusel de destacados y en el catálogo (/vehiculos). Recibe: v, i (posición en el orden destacado) %>
+<% const CORTO = { autos: 'Auto', camionetas: 'Camioneta', utilitarios: 'Utilitario', camiones: 'Camión' }; %>
+<article class="auto"
+  data-id="<%= v.id %>"
+  data-orden="<%= i %>"
+  data-texto="<%= `${v.marca} ${v.modelo} ${v.segmento} ${v.anio} ${v.combustible}` %>"
+  data-marca="<%= v.marca %>"
+  data-anio="<%= v.anio %>"
+  data-precio="<%= v.precio %>"
+  data-categoria="<%= v.categoria %>"
+  data-transmision="<%= v.transmision %>">
+  <button type="button" class="auto__foto" data-ficha="<%= v.id %>" aria-label="Ver ficha: <%= v.marca %> <%= v.modelo %>">
+    <img src="<%= v.imagen %>" alt="<%= v.marca %> <%= v.modelo %> <%= v.anio %>" loading="lazy" decoding="async" width="900" height="600">
+    <span class="auto__chips">
+      <span class="chip chip--oscuro"><%= v.anio %></span>
+      <% if (v.condicion === '0km') { %><span class="chip chip--naranja">0km</span><% } %>
+    </span>
+  </button>
+
+  <div class="auto__cuerpo">
+    <div class="auto__cab">
+      <span class="sobretitulo"><%= v.marca %></span>
+      <span class="auto__cat"><%= CORTO[v.categoria] || v.segmento %></span>
+    </div>
+    <h3 class="auto__titulo"><button type="button" data-ficha="<%= v.id %>"><%= v.modelo %></button></h3>
+    <p class="auto__datos"><%= formatoKm(v.km) %> &bull; <%= v.transmision %> &bull; <%= v.combustible %></p>
+
+    <div class="auto__precio">
+      <div>
+        <span>Precio</span>
+        <strong><%= formatoPrecio(v.precio) %></strong>
+      </div>
+      <button type="button" class="link-azul" data-ficha="<%= v.id %>">Ver ficha<%- icono('chevron-right') %></button>
+    </div>
+    <button type="button" class="btn btn--naranja btn--bloque auto__btn" data-asesor="<%= motivoVehiculo(v) %>" data-vehiculo="<%= v.id %>"><%- icono('message-circle') %>Consultar con asesor</button>
+  </div>
+</article>

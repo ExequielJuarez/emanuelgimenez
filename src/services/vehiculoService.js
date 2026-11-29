@@ -14,7 +14,22 @@ const MARCAS_FILTRO = ["Toyota", "Volkswagen", "Peugeot", "Fiat", "Ford", "Chevr
 const CONDICIONES = ["Usado Seleccionado", "0km"];
 const TRANSMISIONES = ["Automática", "Manual"];
 const COMBUSTIBLES = ["Nafta", "Diésel", "Híbrido", "Eléctrico", "GNC"];
-const SEGMENTOS = ["Hatchback", "Sedán", "SUV", "Pick-up", "Utilitario / Familiar", "Coupé", "Deportivo"];
+const SEGMENTOS = ["Hatchback", "Sedán", "SUV", "Pick-up", "Utilitario / Familiar", "Coupé", "Deportivo", "Camión"];
+
+// Categorías del catálogo (/vehiculos): agrupan los segmentos
+const CATEGORIAS = [
+  { clave: "autos", nombre: "Autos", corto: "Auto", desc: "Sedanes, hatchbacks y coupés seleccionados listos para transferir" },
+  { clave: "camionetas", nombre: "Camionetas", corto: "Camioneta", desc: "SUVs y pick-ups para la ruta, el trabajo y la familia" },
+  { clave: "utilitarios", nombre: "Utilitarios", corto: "Utilitario", desc: "Espacio y practicidad para tu trabajo o tu familia" },
+  { clave: "camiones", nombre: "Camiones", corto: "Camión", desc: "Unidades de carga revisadas y listas para trabajar" },
+];
+function categoria(segmento) {
+  const s = String(segmento || "").toLowerCase();
+  if (/cami[oó]n/.test(s)) return "camiones";
+  if (/suv|pick|camioneta|4x4/.test(s)) return "camionetas";
+  if (/utilitario|furg/.test(s)) return "utilitarios";
+  return "autos";
+}
 
 const conImagenes = {
   include: [{ model: db.VehiculoImagen, as: "imagenes", attributes: ["id", "url", "orden"] }],
@@ -27,6 +42,7 @@ function aObjeto(v) {
   o.imagenes = (o.imagenes || []).sort((a, b) => a.orden - b.orden || a.id - b.id);
   o.imagen = o.imagenes[0]?.url || SIN_FOTO;
   o.precio = Number(o.precio);
+  o.categoria = categoria(o.segmento);
   return o;
 }
 
@@ -62,6 +78,7 @@ function datosDelFormulario(body) {
 module.exports = {
   MAX_IMAGENES,
   CARPETA_SUBIDAS,
+  CATEGORIAS,
   listas: { CONDICIONES, TRANSMISIONES, COMBUSTIBLES, SEGMENTOS, MARCAS: MARCAS_FILTRO },
   datosDelFormulario,
 

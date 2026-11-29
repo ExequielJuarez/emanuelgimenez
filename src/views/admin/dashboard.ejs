@@ -17,7 +17,7 @@
     <span class="stat__icono stat__icono--naranja"><%- icono('star') %></span>
     <span class="stat__dato"><strong><%= stock.destacados %></strong>en Destacados</span>
   </a>
-  <a href="/admin/consultas?estado=nueva" class="stat <%= consultas.nueva ? 'stat--alerta' : '' %>">
+  <a href="/admin/mensajes?canal=web" class="stat <%= consultas.nueva ? 'stat--alerta' : '' %>">
     <span class="stat__icono stat__icono--verde"><%- icono('message-circle') %></span>
     <span class="stat__dato"><strong><%= consultas.nueva %></strong>consultas sin responder</span>
   </a>
@@ -31,7 +31,7 @@
   <section class="panel">
     <div class="panel__cab">
       <h2>Últimas consultas</h2>
-      <a href="/admin/consultas" class="link-azul">Ver todas<%- icono('chevron-right') %></a>
+      <a href="/admin/mensajes?canal=web" class="link-azul">Ver todas<%- icono('chevron-right') %></a>
     </div>
     <% if (!recientes.length) { %>
       <div class="vacio vacio--chico"><%- icono('inbox') %><p>Todavía no llegaron consultas.</p></div>
@@ -39,7 +39,7 @@
       <ul class="lista-simple">
         <% recientes.forEach(c => { %>
           <li>
-            <a href="/admin/consultas#consulta-<%= c.id %>">
+            <a href="<%= c.contacto_id ? '/admin/mensajes?c=' + c.contacto_id : '/admin/mensajes?canal=web' %>">
               <span class="lista-simple__titulo"><%= c.nombre %> <span class="estado estado--<%= c.estado %>"><%= c.estado %></span></span>
               <span class="lista-simple__sub"><%= c.motivo %></span>
             </a>

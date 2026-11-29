@@ -54,7 +54,8 @@ router.patch("/vehiculos/:id/:campo", admin.alternar);
 router.delete("/vehiculos/:id", admin.eliminar);
 
 // ── Consultas ──────────────────────────────────────────────
-router.get("/consultas", admin.consultas);
+// Las consultas se ven en Mensajes (filtro "Consultas web")
+router.get("/consultas", (req, res) => res.redirect("/admin/mensajes?canal=web"));
 router.patch("/consultas/:id", admin.actualizarConsulta);
 router.delete("/consultas/:id", admin.eliminarConsulta);
 
