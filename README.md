@@ -13,6 +13,17 @@ Showroom digital de la concesionaria + **panel de administración**.
 Misma estructura y tecnologías que TopLevel: **Node + Express 5 + EJS + MySQL/Sequelize + express-session +
 bcryptjs + multer + express-validator + socket.io**, con CSS y JS separados por página (sin frameworks de CSS).
 
+## Kommo
+
+En **/admin/kommo** se conecta la web con tu cuenta de Kommo, sin tocar el código:
+
+1. **Botón de chat en la web**: pegás el código del botón que da Kommo (Ajustes → Canales → botón para la web).
+   Se guardan solo el ID y el hash, y la web arma el script con esos datos. Los mensajes llegan a la bandeja de
+   Kommo por los canales que tengas vinculados ahí (WhatsApp, Instagram, Facebook…).
+2. **Consultas → leads**: con el subdominio y un token de larga duración (Kommo → Ajustes → Integraciones →
+   Crear integración → Llaves y alcances), cada "Consultar con asesor" se crea como lead con contacto, teléfono,
+   etiquetas *Web* y una nota con el motivo. Si Kommo falla, la consulta igual queda en el panel y el error se ve en /admin/kommo.
+
 ## Mensajería unificada y chatbots
 
 ```

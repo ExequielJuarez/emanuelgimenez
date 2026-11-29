@@ -86,3 +86,11 @@ CREATE TABLE IF NOT EXISTS chatbot_regla (
   INDEX idx_regla_chatbot (chatbot_id, orden),
   CONSTRAINT fk_regla_chatbot FOREIGN KEY (chatbot_id) REFERENCES chatbot (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Configuración general editable desde el panel (ej: integración con Kommo).
+-- Los valores secretos se guardan cifrados.
+CREATE TABLE IF NOT EXISTS configuracion (
+  clave          VARCHAR(80) PRIMARY KEY,
+  valor          TEXT NULL,
+  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

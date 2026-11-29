@@ -14,6 +14,7 @@ const mensajeria = require("../services/mensajeriaService");
 const mensajes = require("../controllers/mensajesAdminController");
 const canales = require("../controllers/canalesAdminController");
 const chatbots = require("../controllers/chatbotsAdminController");
+const kommo = require("../controllers/kommoAdminController");
 
 // El panel no se indexa en buscadores ni se guarda en caché
 router.use((req, res, next) => {
@@ -80,6 +81,12 @@ router.post("/canales/:id", canales.guardar);
 router.post("/canales/:id/probar", canales.probar);
 router.post("/canales/:id/desconectar", canales.desconectar);
 router.patch("/canales/:id/activo", canales.alternar);
+
+// ── Kommo (botón de chat en la web + leads del formulario) ─
+router.get("/kommo", kommo.ver);
+router.post("/kommo", kommo.guardar);
+router.post("/kommo/probar", kommo.probar);
+router.post("/kommo/quitar-boton", kommo.quitarBoton);
 
 // ── Chatbots ───────────────────────────────────────────────
 router.get("/chatbots", chatbots.lista);
