@@ -2,7 +2,7 @@
 <%- include('partials/header') %>
 <% const c = concesionaria; %>
 
-<%# ═════════ 1. Portada con foto + botones "Ver stock" y "Vender" ═════════ %>
+<%# ═════════ 1. Portada con foto + botón "Ver stock" ═════════ %>
 <section id="inicio" class="portada">
   <picture class="portada__fondo">
     <source media="(max-width: 640px)" srcset="/img/portada/portada-chica.webp">
@@ -16,9 +16,7 @@
     <p>Vehículos verificados y listos para transferir en el acto. Tomamos tu usado en parte de pago y financiamos hasta en 48 cuotas fijas.</p>
 
     <div class="portada__botones">
-      <a href="/vehiculos" class="btn-portada btn-portada--naranja"><%- icono('car') %><span>Ver Stock</span></a>
-      <button type="button" class="btn-portada btn-portada--blanco" data-asesor="Quiero Vender / Entregar mi Vehículo"><%- icono('badge-dollar-sign', 'icono--naranja') %><span>Vender</span></button>
-    </div>
+      <a href="/vehiculos" class="btn-portada btn-portada--naranja"><%- icono('car') %><span>Ver Stock</span></a>    </div>
   </div>
 </section>
 
