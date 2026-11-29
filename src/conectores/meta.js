@@ -13,7 +13,12 @@ async function graph(ruta, { token, metodo = "GET", datos } = {}) {
     signal: AbortSignal.timeout(15000),
   });
   const json = await r.json().catch(() => ({}));
-  if (!r.ok || json.error) throw new Error(json.error?.message || `Meta respondió ${r.status}`);
+  if (!r.ok || json.error) {
+    const error = new Error(json.error?.message || `Meta respondió ${r.status}`);
+    // 190 = token inválido o vencido · 10 / 100 / 200 = falta un permiso (el token sí sirve)
+    error.codigo = json.error?.code;
+    throw error;
+  }
   return json;
 }
 
@@ -90,4 +95,25 @@ function parsear(body) {
   return salida;
 }
 
-module.exports = { graph, firmaValida, parsear, VERSION };
+// Prueba un token con varios pedidos, del más completo al más básico.
+// Devuelve el texto del primero que funcione. Si todos fallan solo por permisos
+// (el token es válido pero la app no tiene, por ejemplo, pages_read_engagement),
+// lo da por bueno con un aviso: para mensajes esos permisos no hacen falta.
+async function probarToken(intentos) {
+  let ultimo;
+  for (const intento of intentos) {
+    try {
+      return await intento();
+    } catch (e) {
+      ultimo = e;
+      if (e.codigo === 190) throw new Error("El token no es válido o venció: generá uno nuevo en Meta");
+      if (e.esPropio) throw e; // error de validación nuestro (ej: token de otra página)
+    }
+  }
+  if ([10, 100, 200].includes(ultimo?.codigo) || /permission/i.test(ultimo?.message || "")) {
+    return "Token guardado (Meta no deja leer los datos de la página sin permisos extra; los mensajes funcionan igual)";
+  }
+  throw ultimo;
+}
+
+module.exports = { graph, firmaValida, parsear, probarToken, VERSION };

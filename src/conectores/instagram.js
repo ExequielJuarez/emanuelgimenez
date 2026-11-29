@@ -1,5 +1,5 @@
 // Instagram Direct (cuenta profesional vinculada a una página de Facebook)
-const { graph } = require("./meta");
+const { graph, probarToken } = require("./meta");
 
 module.exports = {
   tipo: "instagram",
@@ -14,8 +14,14 @@ module.exports = {
   // Si faltan permisos para leer el nombre de usuario, alcanza con que el token
   // pueda ver la cuenta (pedido mínimo: solo el id).
   async probar(cred) {
-    const r = await graph(`${cred.igUserId}?fields=id,username`, { token: cred.pageToken }).catch(() => graph(`${cred.igUserId}?fields=id`, { token: cred.pageToken }));
-    return r.username ? `@${r.username}` : `Cuenta ${r.id}`;
+    const t = { token: cred.pageToken };
+    return probarToken([
+      async () => {
+        const r = await graph(`${cred.igUserId}?fields=id,username`, t);
+        return r.username ? `@${r.username}` : `Cuenta ${r.id}`;
+      },
+      async () => `Cuenta ${(await graph(`${cred.igUserId}?fields=id`, t)).id}`,
+    ]);
   },
 
   async enviar(cred, contacto, texto) {
