@@ -11,9 +11,11 @@ module.exports = {
   ],
   identificador: (cred) => cred.igUserId,
 
+  // Si faltan permisos para leer el nombre de usuario, alcanza con que el token
+  // pueda ver la cuenta (pedido mínimo: solo el id).
   async probar(cred) {
-    const r = await graph(`${cred.igUserId}?fields=username,name`, { token: cred.pageToken });
-    return `@${r.username || r.name || cred.igUserId}`;
+    const r = await graph(`${cred.igUserId}?fields=id,username`, { token: cred.pageToken }).catch(() => graph(`${cred.igUserId}?fields=id`, { token: cred.pageToken }));
+    return r.username ? `@${r.username}` : `Cuenta ${r.id}`;
   },
 
   async enviar(cred, contacto, texto) {
