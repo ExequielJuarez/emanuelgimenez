@@ -13,16 +13,17 @@
   color: var(--blanco);
   overflow: hidden;
 }
-.portada__fondo,
-.portada__fondo img {
+/* Video de fondo: cubre toda la portada (se recorta lo que sobra) */
+.portada__fondo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   z-index: -2;
+  opacity: 0.7;
+  pointer-events: none;
 }
-.portada__fondo img { opacity: 0.65; }
 .portada__degrade {
   position: absolute;
   inset: 0;
@@ -141,7 +142,7 @@
 }
 
 /* ═════════ 2. CARRUSEL DE DESTACADOS ═════════
-   Celular: 1 tarjeta (y se asoma la siguiente) · Tablet: 2 · PC: 3 */
+   Las tarjetas y las flechas se acomodan según el ancho (ver .carrusel-marco) */
 .flechas { display: flex; gap: 0.5rem; flex-shrink: 0; }
 .flecha {
   display: grid;
@@ -159,6 +160,12 @@
 .flecha:disabled { opacity: 0.4; cursor: default; }
 @media (hover: hover) { .flecha:not(:disabled):hover { background: var(--azul); color: var(--blanco); } }
 
+/* El carrusel ocupa todo el ancho de la pantalla; a los costados queda solo el margen de las flechas.
+   Celular: 1 tarjeta (se asoma la siguiente) · Tablet: 2 · PC: 3 · Pantalla ancha: 4 */
+.seccion--destacados { --margen: var(--gutter); }
+.carrusel-marco { position: relative; }
+/* El título se alinea con la primera tarjeta */
+.seccion--destacados .seccion__cab { max-width: none; padding-inline: var(--margen); }
 .carrusel {
   display: flex;
   gap: 1rem;
@@ -168,8 +175,8 @@
   scrollbar-width: none;
   -ms-overflow-style: none;
   overscroll-behavior-x: contain;
-  padding: 0.25rem 0.125rem 0.75rem;
-  margin-inline: -0.125rem;
+  padding: 0.25rem var(--margen) 0.75rem;
+  scroll-padding-inline: var(--margen);
 }
 .carrusel::-webkit-scrollbar { display: none; }
 .carrusel > .auto { flex: 0 0 86%; scroll-snap-align: start; }
@@ -178,8 +185,33 @@
   .carrusel > .auto { flex-basis: calc((100% - 1.25rem) / 2); }
 }
 @media (min-width: 1024px) {
+  .seccion--destacados { --margen: 4.5rem; }
   .carrusel { gap: 1.5rem; }
   .carrusel > .auto { flex-basis: calc((100% - 3rem) / 3); }
+}
+@media (min-width: 1440px) {
+  .carrusel > .auto { flex-basis: calc((100% - 4.5rem) / 4); }
+}
+
+/* Flechas a los costados, a la altura de las fotos.
+   En el celular quedan sobre el borde de las tarjetas; en PC, en el margen */
+.carrusel-marco .flecha {
+  position: absolute;
+  top: calc(0.25rem + 32%);
+  z-index: 2;
+  transform: translateY(-50%);
+  width: 2.5rem;
+  height: 2.5rem;
+  box-shadow: var(--sombra-m);
+}
+.carrusel-marco .flecha--izq { left: 0.375rem; }
+.carrusel-marco .flecha--der { right: 0.375rem; }
+.carrusel-marco .flecha:disabled { opacity: 0; pointer-events: none; }
+@media (min-width: 1024px) {
+  .carrusel-marco .flecha { width: 3rem; height: 3rem; }
+  .carrusel-marco .flecha--izq { left: 0.75rem; }
+  .carrusel-marco .flecha--der { right: 0.75rem; }
+  .carrusel-marco .flecha:disabled { opacity: 0.35; pointer-events: none; }
 }
 
 /* ═════════ TARJETA DE UNIDAD (carrusel y catálogo) ═════════

@@ -3,6 +3,14 @@
 (() => {
   const { $, $$, abrirModal } = window.EG;
 
+  // ═════════ VIDEO DE LA PORTADA ═════════
+  // Si el celular pide "reducir movimiento", el video queda quieto (se ve el primer cuadro)
+  const video = $("#portadaVideo");
+  if (video && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    video.removeAttribute("autoplay");
+    video.pause();
+  }
+
   // ═════════ CARRUSEL DE DESTACADOS ═════════
   const carrusel = $("#carrusel");
   const flechas = $$("[data-carrusel]");

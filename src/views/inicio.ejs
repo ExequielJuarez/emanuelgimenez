@@ -2,12 +2,12 @@
 <%- include('partials/header') %>
 <% const c = concesionaria; %>
 
-<%# ═════════ 1. Portada con foto + botón "Ver stock" ═════════ %>
+<%# ═════════ 1. Portada con video de fondo (sin audio) + botón "Ver stock" ═════════ %>
 <section id="inicio" class="portada">
-  <picture class="portada__fondo">
-    <source media="(max-width: 640px)" srcset="/img/portada/portada-chica.webp">
-    <img src="/img/portada/portada.webp" alt="" width="1600" height="1067" fetchpriority="high" decoding="async">
-  </picture>
+  <%# Mientras carga el video (o si no se puede reproducir) se ve la foto %>
+  <video class="portada__fondo" id="portadaVideo" autoplay muted loop playsinline disablepictureinpicture preload="auto" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1">
+    <source src="/video/portada.mp4" type="video/mp4">
+  </video>
   <div class="portada__degrade"></div>
 
   <div class="contenedor portada__contenido">
@@ -16,31 +16,33 @@
     <p>Vehículos verificados y listos para transferir en el acto. Tomamos tu usado en parte de pago y financiamos hasta en 48 cuotas fijas.</p>
 
     <div class="portada__botones">
-      <a href="/vehiculos" class="btn-portada btn-portada--naranja"><%- icono('car') %><span>Ver Stock</span></a>    </div>
+      <a href="/vehiculos" class="btn-portada btn-portada--naranja"><%- icono('car') %><span>Ver Stock</span></a>
+    </div>
   </div>
 </section>
 
 <%# ═════════ 2. Carrusel de destacados (flechas + deslizar con el dedo) ═════════ %>
 <% if (destacados.length) { %>
-<section id="destacados" class="contenedor seccion seccion--destacados">
-  <div class="seccion__cab">
+<section id="destacados" class="seccion seccion--destacados">
+  <div class="contenedor seccion__cab">
     <div>
       <span class="sobretitulo sobretitulo--naranja">Unidades Seleccionadas</span>
       <h2 class="titulo-seccion">Destacados</h2>
     </div>
-    <div class="flechas">
-      <button type="button" class="flecha" data-carrusel="-1" aria-label="Anterior destacado"><%- icono('chevron-left') %></button>
-      <button type="button" class="flecha" data-carrusel="1" aria-label="Siguiente destacado"><%- icono('chevron-right') %></button>
+  </div>
+
+  <%# El carrusel ocupa todo el ancho; las flechas van a los costados %>
+  <div class="carrusel-marco">
+    <button type="button" class="flecha flecha--izq" data-carrusel="-1" aria-label="Anterior destacado"><%- icono('chevron-left') %></button>
+    <div class="carrusel" id="carrusel" tabindex="0" aria-label="Vehículos destacados">
+      <% destacados.forEach((v, i) => { %>
+        <%- include('partials/tarjeta-auto', { v, i }) %>
+      <% }) %>
     </div>
+    <button type="button" class="flecha flecha--der" data-carrusel="1" aria-label="Siguiente destacado"><%- icono('chevron-right') %></button>
   </div>
 
-  <div class="carrusel" id="carrusel" tabindex="0" aria-label="Vehículos destacados">
-    <% destacados.forEach((v, i) => { %>
-      <%- include('partials/tarjeta-auto', { v, i }) %>
-    <% }) %>
-  </div>
-
-  <div class="ver-mas">
+  <div class="contenedor ver-mas">
     <a href="/vehiculos" class="btn-ver-mas">
       <span>Ver todos los vehículos<% if (totalVehiculos) { %> (<%= totalVehiculos %>)<% } %></span><%- icono('arrow-right', 'icono--naranja') %>
     </a>
