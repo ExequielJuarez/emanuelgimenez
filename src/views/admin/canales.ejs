@@ -1,0 +1,89 @@
+<%- include('../partials/admin-inicio') %>
+<% const estados = { conectado: 'Conectado', demo: 'Modo demo', error: 'Error' };
+   const pasos = {
+     whatsapp: ['Creá una app en <b>developers.facebook.com</b> y agregá el producto <b>WhatsApp</b>.', 'En <b>Configuración de la API</b> copiá el <b>Phone Number ID</b>.', 'Generá un <b>token permanente</b> (Business Manager → Usuarios del sistema).', 'En <b>Configuración → Webhook</b> pegá la URL y el token de verificación de arriba y suscribite a <b>messages</b>.'],
+     instagram: ['La cuenta de Instagram tiene que ser <b>profesional</b> y estar vinculada a tu página de Facebook.', 'En la misma app de Meta agregá <b>Instagram</b> (mensajería) y copiá el <b>ID de la cuenta</b>.', 'Usá el <b>token de la página</b> vinculada.', 'Suscribí el webhook de <b>instagram</b> al campo <b>messages</b>.'],
+     facebook: ['En la app de Meta agregá <b>Messenger</b> y conectá tu página.', 'Copiá el <b>ID de la página</b> y generá su <b>token de acceso</b>.', 'Suscribí el webhook de <b>page</b> a <b>messages</b> y <b>messaging_postbacks</b>.'],
+     telegram: ['Abrí Telegram y escribile a <b>@BotFather</b>.', 'Mandale <b>/newbot</b>, elegí nombre y usuario del bot.', 'Copiá el <b>token</b> que te da y pegalo acá. ¡Listo!'],
+   };
+%>
+
+<div class="adm-cab">
+  <div>
+    <h1>Canales</h1>
+    <p>Conectá cada plataforma para recibir y responder todos los mensajes desde <a href="/admin/mensajes" class="link-azul" style="display:inline-flex;min-height:0">Mensajes</a>.</p>
+  </div>
+</div>
+
+<%# Webhook de Meta (uno solo para WhatsApp, Instagram y Facebook) %>
+<section class="panel webhook-meta">
+  <div class="panel__cab"><h2>Webhook de Meta <small>(WhatsApp, Instagram y Facebook)</small></h2></div>
+  <div class="copiar">
+    <span>URL de devolución de llamada</span>
+    <code id="urlMeta"><%= meta.webhook %></code>
+    <button type="button" class="icono-btn" data-copiar="urlMeta" aria-label="Copiar URL"><%- icono('copy') %></button>
+  </div>
+  <div class="copiar">
+    <span>Token de verificación</span>
+    <% if (meta.verifyToken) { %>
+      <code id="tokenMeta"><%= meta.verifyToken %></code>
+      <button type="button" class="icono-btn" data-copiar="tokenMeta" aria-label="Copiar token"><%- icono('copy') %></button>
+    <% } else { %>
+      <code class="falta">Falta META_VERIFY_TOKEN en el .env</code>
+    <% } %>
+  </div>
+  <ul class="avisos-meta">
+    <% if (!meta.https) { %><li class="aviso-item aviso-item--warn"><%- icono('alert') %><span>Meta solo envía mensajes a una dirección <b>https</b> pública. Publicá la web (o usá un túnel como <b>ngrok</b>) y poné esa dirección en <code>APP_URL</code>.</span></li><% } %>
+    <% if (!meta.appSecret) { %><li class="aviso-item aviso-item--warn"><%- icono('alert') %><span>Falta <code>META_APP_SECRET</code>: sin él no se puede verificar que los mensajes vengan de Meta (en producción se rechazan).</span></li><% } %>
+    <% if (meta.https && meta.appSecret && meta.verifyToken) { %><li class="aviso-item aviso-item--ok"><%- icono('check-circle') %><span>Webhook listo para configurar en tu app de Meta.</span></li><% } %>
+  </ul>
+</section>
+
+<div class="canales">
+  <% canales.forEach(c => { const con = conectores[c.tipo]; %>
+    <section class="canal canal--<%= c.tipo %>" data-canal="<%= c.id %>" data-tipo="<%= c.tipo %>">
+      <header class="canal__cab">
+        <span class="canal__logo canal__logo--<%= c.tipo %>"><%- icono(c.tipo) %></span>
+        <div class="canal__titulo">
+          <h2><%= con.nombre %></h2>
+          <span class="estado-canal estado-canal--<%= c.estado %>" data-estado><%= estados[c.estado] %></span>
+        </div>
+        <button type="button" class="switch" role="switch" aria-checked="<%= c.activo %>" data-activo title="Recibir mensajes de este canal">
+          <span class="switch__pista"><span class="switch__bola"></span></span><span>Activo</span>
+        </button>
+      </header>
+
+      <p class="canal__error" data-error <%= c.estado === 'error' && c.ultimo_error ? '' : 'hidden' %>><%- icono('alert') %><span><%= c.ultimo_error || '' %></span></p>
+
+      <form class="canal__form" data-form-canal autocomplete="off">
+        <label class="campo">
+          <span>Nombre interno</span>
+          <input type="text" name="nombre" value="<%= c.nombre %>" maxlength="80">
+        </label>
+        <% con.campos.forEach(f => { %>
+          <label class="campo">
+            <span><%= f.etiqueta %></span>
+            <input type="<%= f.secreto ? 'password' : 'text' %>" name="<%= f.clave %>" value="<%= f.secreto ? '' : c.valores[f.clave] %>"
+                   placeholder="<%= f.secreto && c.valores[f.clave] ? c.valores[f.clave] + ' (guardado)' : '' %>" autocomplete="off" spellcheck="false">
+            <small class="campo__ayuda"><%= f.ayuda %></small>
+          </label>
+        <% }) %>
+        <% if (c.tipo === 'telegram') { %>
+          <p class="canal__nota"><%- icono('clock') %><%= meta.https ? 'Recibe por webhook en ' + appUrl + '/webhooks/telegram/' + c.id : 'Sin https: recibe por long polling (funciona también en tu compu).' %></p>
+        <% } %>
+        <div class="canal__botones">
+          <button type="submit" class="btn btn--naranja btn--chico"><%- icono('plug') %>Guardar y conectar</button>
+          <button type="button" class="btn btn--gris btn--chico" data-probar <%= c.configurado ? '' : 'hidden' %>><%- icono('refresh') %>Probar</button>
+          <button type="button" class="btn btn--gris btn--chico canal__desconectar" data-desconectar <%= c.configurado ? '' : 'hidden' %>>Desconectar</button>
+        </div>
+      </form>
+
+      <details class="canal__pasos">
+        <summary>Cómo conectarlo</summary>
+        <ol><% pasos[c.tipo].forEach(p => { %><li><%- p %></li><% }) %></ol>
+      </details>
+    </section>
+  <% }) %>
+</div>
+
+<%- include('../partials/admin-fin', { scriptAdmin: 'admin-canales' }) %>

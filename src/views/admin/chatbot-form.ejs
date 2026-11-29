@@ -1,0 +1,140 @@
+<%- include('../partials/admin-inicio') %>
+<% const elegidos = String(bot.canales || '').split(',').filter(Boolean).map(Number);
+   const reglas = bot.reglas && bot.reglas.length ? bot.reglas : [{ palabras: '', coincidencia: 'contiene', respuesta: '', activa: true }];
+%>
+
+<div class="adm-cab">
+  <div>
+    <a href="/admin/chatbots" class="volver"><%- icono('arrow-left') %>Chatbots</a>
+    <h1><%= bot.id ? 'Editar chatbot' : 'Nuevo chatbot' %></h1>
+  </div>
+</div>
+
+<% if (error) { %><p class="aviso aviso--error" role="alert"><%- icono('alert') %><%= error %></p><% } %>
+
+<form class="form-auto form-bot" id="formBot" method="POST" novalidate
+      action="<%= bot.id ? `/admin/chatbots/${bot.id}?_method=PUT` : '/admin/chatbots' %>" data-bot="<%= bot.id || '' %>">
+  <div class="form-auto__cols">
+    <div class="form-auto__principal">
+      <section class="panel">
+        <h2 class="panel__titulo">Datos</h2>
+        <div class="campos campos--bot">
+          <label class="campo">
+            <span>Nombre *</span>
+            <input type="text" name="nombre" value="<%= bot.nombre %>" maxlength="80" required placeholder="Ej: Asistente de ventas">
+          </label>
+          <label class="campo">
+            <span>Pausa al responder una persona <em>(minutos)</em></span>
+            <input type="number" name="pausa_minutos" value="<%= bot.pausa_minutos %>" min="0" max="10080" inputmode="numeric">
+          </label>
+          <label class="campo campo--todo">
+            <span>Mensaje de bienvenida <em>(a quien escribe por primera vez)</em></span>
+            <textarea name="bienvenida" rows="3" maxlength="2000" placeholder="¡Hola {nombre}! Gracias por escribirnos…"><%= bot.bienvenida || '' %></textarea>
+          </label>
+        </div>
+        <p class="variables">Variables: <code>{nombre}</code> nombre del cliente · <code>{stock}</code> lista de autos publicados con precio · <code>{horarios}</code> horarios del local. Usá <code>*texto*</code> para negrita en WhatsApp.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel__cab">
+          <h2>Reglas <small>(si coinciden varias, responde la de la palabra más específica; si empatan, la de más arriba)</small></h2>
+        </div>
+        <ol class="reglas" id="reglas">
+          <% reglas.forEach((r, i) => { %>
+            <li class="regla" data-regla>
+              <div class="regla__cab">
+                <span class="regla__num"><%= i + 1 %></span>
+                <label class="regla__activa"><input type="checkbox" data-campo="activa" <%= r.activa !== false && r.activa !== 0 ? 'checked' : '' %>> Activa</label>
+                <span class="regla__mover">
+                  <button type="button" class="icono-btn" data-mover-regla="-1" aria-label="Subir regla"><%- icono('chevron-left') %></button>
+                  <button type="button" class="icono-btn" data-mover-regla="1" aria-label="Bajar regla"><%- icono('chevron-right') %></button>
+                </span>
+                <button type="button" class="icono-btn icono-btn--peligro" data-quitar-regla aria-label="Quitar regla"><%- icono('trash') %></button>
+              </div>
+              <div class="regla__campos">
+                <label class="campo">
+                  <span>Si el mensaje…</span>
+                  <select data-campo="coincidencia">
+                    <option value="contiene" <%= r.coincidencia === 'contiene' ? 'selected' : '' %>>contiene alguna de</option>
+                    <option value="empieza" <%= r.coincidencia === 'empieza' ? 'selected' : '' %>>empieza con</option>
+                    <option value="exacta" <%= r.coincidencia === 'exacta' ? 'selected' : '' %>>es exactamente</option>
+                  </select>
+                </label>
+                <label class="campo regla__palabras">
+                  <span>Palabras <em>(separadas por coma)</em></span>
+                  <input type="text" data-campo="palabras" value="<%= r.palabras %>" maxlength="255" placeholder="precio, stock, autos">
+                </label>
+                <label class="campo campo--todo">
+                  <span>Responder</span>
+                  <textarea data-campo="respuesta" rows="3" maxlength="2000" placeholder="Estas son las unidades disponibles: {stock}"><%= r.respuesta %></textarea>
+                </label>
+              </div>
+            </li>
+          <% }) %>
+        </ol>
+        <button type="button" class="btn btn--gris btn--chico" id="btnAgregarRegla"><%- icono('plus') %>Agregar regla</button>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel__titulo">Cuando no entiende o piden una persona</h2>
+        <div class="campos campos--bot">
+          <label class="campo campo--todo">
+            <span>Respuesta por defecto <em>(si ninguna regla coincide; vacío = no responde)</em></span>
+            <textarea name="respuesta_defecto" rows="2" maxlength="2000"><%= bot.respuesta_defecto || '' %></textarea>
+          </label>
+          <label class="campo">
+            <span>Palabras para pedir una persona</span>
+            <input type="text" name="palabras_humano" value="<%= bot.palabras_humano || '' %>" maxlength="255" placeholder="asesor, humano">
+          </label>
+          <label class="campo">
+            <span>Respuesta al derivar <em>(el bot se pausa 24 h)</em></span>
+            <textarea name="respuesta_humano" rows="2" maxlength="2000"><%= bot.respuesta_humano || '' %></textarea>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <aside class="form-auto__lateral">
+      <section class="panel">
+        <h2 class="panel__titulo">Dónde responde</h2>
+        <label class="check-grande">
+          <input type="checkbox" name="activo" value="1" <%= bot.activo ? 'checked' : '' %>>
+          <span><strong><%- icono('bot') %>Activo</strong><small>Si lo desactivás, no responde en ningún canal.</small></span>
+        </label>
+        <p class="panel__ayuda" style="margin:1rem 0 .5rem">Canales <em>(ninguno marcado = todos)</em></p>
+        <div class="checks-canal">
+          <% canales.forEach(c => { %>
+            <label class="check-canal">
+              <input type="checkbox" name="canales" value="<%= c.id %>" <%= elegidos.includes(c.id) ? 'checked' : '' %>>
+              <span class="canal__logo canal__logo--<%= c.tipo %> canal__logo--chico"><%- icono(c.tipo) %></span>
+              <span><%= c.nombre %></span>
+            </label>
+          <% }) %>
+        </div>
+      </section>
+
+      <section class="panel probar-bot">
+        <h2 class="panel__titulo">Probar</h2>
+        <% if (bot.id) { %>
+          <p class="panel__ayuda">Escribí como si fueras un cliente (usa lo último que guardaste).</p>
+          <div class="probar-bot__chat" id="probarChat"></div>
+          <%# No es un <form>: está dentro del formulario del bot (no se pueden anidar) %>
+          <div class="probar-bot__form" id="formProbar">
+            <input type="text" id="probarTexto" placeholder="Ej: hola, ¿tienen financiación?" maxlength="300" autocomplete="off" enterkeyhint="send">
+            <button type="button" class="chat__enviar" id="btnProbar" aria-label="Probar"><%- icono('send') %></button>
+          </div>
+          <label class="check"><input type="checkbox" id="probarNuevo" checked> <span>Como contacto nuevo (recibe la bienvenida)</span></label>
+        <% } else { %>
+          <p class="panel__ayuda">Guardá el chatbot para poder probarlo.</p>
+        <% } %>
+      </section>
+    </aside>
+  </div>
+
+  <div class="form-auto__barra">
+    <a href="/admin/chatbots" class="btn btn--gris">Cancelar</a>
+    <button type="submit" class="btn btn--naranja"><%- icono('check-circle') %>Guardar chatbot</button>
+  </div>
+</form>
+
+<%- include('../partials/admin-fin', { scriptAdmin: 'admin-chatbot' }) %>

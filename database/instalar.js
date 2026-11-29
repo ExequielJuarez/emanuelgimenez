@@ -36,10 +36,13 @@ const leer = (archivo) =>
   try {
     console.log(`→ Creando estructura en "${DB}"…`);
     await conexion.query(leer("schema.sql"));
+    // schema.sql deja seleccionada la base: las tablas de mensajería van en la misma
+    await conexion.query(leer("mensajeria.sql"));
 
     if (!soloEstructura) {
       console.log("→ Cargando stock inicial…");
       await conexion.query(leer("datos-prueba.sql"));
+      await conexion.query(leer("mensajeria-datos.sql"));
     }
 
     // Administrador del panel

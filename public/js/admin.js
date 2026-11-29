@@ -104,5 +104,41 @@
     });
   }
 
-  window.ADM = { toast, pedir, confirmar, contadorConsultas };
+  // ── Menú "Más" (celular) ────────────────────────────────
+  const btnMas = $("#btnMas");
+  const menuMas = $("#menuMas");
+  const masFondo = $("#masFondo");
+  function menuMasAbierto(si) {
+    menuMas.hidden = !si;
+    masFondo.hidden = !si;
+    btnMas.setAttribute("aria-expanded", String(si));
+    requestAnimationFrame(() => menuMas.classList.toggle("visible", si));
+  }
+  btnMas?.addEventListener("click", () => menuMasAbierto(menuMas.hidden));
+  masFondo?.addEventListener("click", () => menuMasAbierto(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menuMas && !menuMas.hidden) menuMasAbierto(false); });
+
+  // ── Tiempo real (WebSocket): contador de mensajes en el menú ──
+  function contadorMensajes(n) {
+    $$("[data-contador-mensajes]").forEach((el) => {
+      el.textContent = n > 99 ? "99+" : n;
+      el.hidden = !n;
+    });
+    document.title = document.title.replace(/^\(\d+\+?\) /, "");
+    if (n) document.title = `(${n > 99 ? "99+" : n}) ${document.title}`;
+  }
+  const socket = window.io ? window.io({ transports: ["websocket", "polling"] }) : null;
+  if (socket) {
+    socket.on("mensaje", (d) => {
+      contadorMensajes(d.noLeidos);
+      // Fuera de la bandeja: aviso de mensaje nuevo
+      if (!document.getElementById("bandeja") && d.mensaje.direccion === "entrante") {
+        toast(`💬 ${d.conversacion.nombre}: ${String(d.mensaje.texto || "").slice(0, 60)}`);
+      }
+    });
+    socket.on("leido", (d) => contadorMensajes(d.noLeidos));
+    socket.on("eliminada", (d) => contadorMensajes(d.noLeidos));
+  }
+
+  window.ADM = { toast, pedir, confirmar, contadorConsultas, contadorMensajes, socket };
 })();

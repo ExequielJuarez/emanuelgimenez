@@ -1,12 +1,15 @@
 require("dotenv").config({ quiet: true });
 const express = require("express");
 const path = require("path");
+const http = require("http");
 const session = require("express-session");
 const methodOverride = require("method-override");
 
 const app = express();
 const indexRouter = require("./routes/index.Routes");
 const adminRouter = require("./routes/admin.Routes");
+const webhooksRouter = require("./routes/webhooks.Routes");
+const tiempoReal = require("./tiempoReal");
 const db = require("./model/database/models");
 
 const produccion = process.env.NODE_ENV === "production";
@@ -19,7 +22,8 @@ const host = process.env.HOST || "0.0.0.0";
 app.use(express.static(path.join(__dirname, "../public"), { maxAge: produccion ? "7d" : 0 }));
 app.get("/favicon.ico", (req, res) => res.redirect(301, "/img/favicon.svg"));
 app.use(express.urlencoded({ extended: false }));
-app.use(express.json());
+// Se guarda el cuerpo crudo: hace falta para verificar la firma de los webhooks de Meta
+app.use(express.json({ limit: "1mb", verify: (req, res, buf) => (req.rawBody = buf) }));
 // Formularios con PUT / DELETE: action="/ruta?_method=PUT"
 app.use(methodOverride("_method"));
 
@@ -31,16 +35,15 @@ app.set("trust proxy", 1);
 if (!process.env.SESSION_SECRET && produccion) {
   console.warn("⚠️  Falta SESSION_SECRET en las variables de entorno: usá una clave larga y secreta.");
 }
-app.use(
-  session({
-    name: "eg.sid",
-    secret: process.env.SESSION_SECRET || "clave-solo-para-desarrollo-local",
-    resave: false,
-    saveUninitialized: false,
-    // "auto": cookie segura cuando la página se sirve por https, normal en localhost
-    cookie: { secure: "auto", httpOnly: true, sameSite: "lax" },
-  })
-);
+const sesion = session({
+  name: "eg.sid",
+  secret: process.env.SESSION_SECRET || "clave-solo-para-desarrollo-local",
+  resave: false,
+  saveUninitialized: false,
+  // "auto": cookie segura cuando la página se sirve por https, normal en localhost
+  cookie: { secure: "auto", httpOnly: true, sameSite: "lax" },
+});
+app.use(sesion);
 
 // Helpers disponibles en todas las vistas
 app.locals.concesionaria = require("./helpers/concesionaria");
@@ -61,6 +64,8 @@ app.use((req, res, next) => {
   next();
 });
 
+// Webhooks de WhatsApp, Instagram, Facebook y Telegram (no usan sesión)
+app.use("/webhooks", webhooksRouter);
 app.use("/admin", adminRouter);
 app.use("/", indexRouter);
 
@@ -90,12 +95,19 @@ app.use((err, req, res, next) => {
 // Arranca solo si hay conexión con la base de datos
 db.sequelize
   .authenticate()
+  // Crea las tablas de mensajería si faltan (no borra nada)
+  .then(() => require("./model/database/actualizar")())
   .then(() => {
     console.log(`✅ Conectado a la base de datos "${db.sequelize.config.database}"`);
-    app.listen(puerto, host, () => {
+    // Servidor HTTP compartido por Express y los WebSockets (tiempo real)
+    const servidor = http.createServer(app);
+    tiempoReal.iniciar(servidor, sesion);
+    servidor.listen(puerto, host, async () => {
       console.log(`🚗 Emanuel Gimenez Automotores corriendo en el puerto ${puerto}`);
       require("./helpers/red").avisoDeArranque(puerto, host).forEach((linea) => console.log(linea));
       console.log(`   🔐 Panel admin: http://localhost:${puerto}/admin`);
+      console.log("💬 Canales de mensajería:");
+      await require("./services/canalService").arrancar().catch((e) => console.error("   ❌", e.message));
     });
   })
   .catch((error) => {

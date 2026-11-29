@@ -10,6 +10,10 @@ const auth = require("../controllers/authController");
 const admin = require("../controllers/adminController");
 const clientes = require("../controllers/clientesAdminController");
 const consultaService = require("../services/consultaService");
+const mensajeria = require("../services/mensajeriaService");
+const mensajes = require("../controllers/mensajesAdminController");
+const canales = require("../controllers/canalesAdminController");
+const chatbots = require("../controllers/chatbotsAdminController");
 
 // El panel no se indexa en buscadores ni se guarda en caché
 router.use((req, res, next) => {
@@ -26,10 +30,11 @@ router.post("/logout", auth.salir);
 // Todo lo de abajo requiere haber iniciado sesión
 router.use(soloAdmin);
 
-// Consultas sin leer (número en el menú)
+// Consultas y mensajes sin leer (números en el menú)
 router.use(async (req, res, next) => {
   try {
     res.locals.consultasNuevas = await consultaService.nuevas();
+    res.locals.mensajesNoLeidos = await mensajeria.noLeidosTotal();
     next();
   } catch (error) {
     next(error);
@@ -58,6 +63,33 @@ router.post("/clientes", subirImagenes.clientes, clientes.subir);
 router.patch("/clientes/:id/mover", clientes.mover);
 router.patch("/clientes/:id", clientes.actualizar);
 router.delete("/clientes/:id", clientes.eliminar);
+
+// ── Mensajería unificada ───────────────────────────────────
+router.get("/mensajes", mensajes.bandeja);
+router.get("/api/conversaciones", mensajes.conversaciones);
+router.get("/api/conversaciones/:id/mensajes", mensajes.mensajes);
+router.post("/api/conversaciones/:id/mensajes", mensajes.enviar);
+router.post("/api/conversaciones/:id/leido", mensajes.leido);
+router.patch("/api/conversaciones/:id/bot", mensajes.bot);
+router.delete("/api/conversaciones/:id", mensajes.eliminar);
+router.post("/api/simular", mensajes.simular);
+
+// ── Canales (WhatsApp, Instagram, Facebook, Telegram) ──────
+router.get("/canales", canales.ver);
+router.post("/canales/:id", canales.guardar);
+router.post("/canales/:id/probar", canales.probar);
+router.post("/canales/:id/desconectar", canales.desconectar);
+router.patch("/canales/:id/activo", canales.alternar);
+
+// ── Chatbots ───────────────────────────────────────────────
+router.get("/chatbots", chatbots.lista);
+router.get("/chatbots/nuevo", chatbots.nuevo);
+router.post("/chatbots", chatbots.guardar);
+router.get("/chatbots/:id/editar", chatbots.editar);
+router.put("/chatbots/:id", chatbots.guardar);
+router.patch("/chatbots/:id/activo", chatbots.alternar);
+router.delete("/chatbots/:id", chatbots.eliminar);
+router.post("/api/chatbots/:id/probar", chatbots.probar);
 
 // ── Mi cuenta ──────────────────────────────────────────────
 router.get("/cuenta", admin.cuenta);

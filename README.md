@@ -7,9 +7,48 @@ Showroom digital de la concesionaria + **panel de administración**.
   "Consultar con asesor" (se guarda en la base y ofrece seguir por WhatsApp).
 - **Panel** (`/admin`): resumen, vehículos (alta, edición, fotos, publicar/ocultar, destacar, borrar),
   consultas (estado, nota interna, WhatsApp directo), fotos de clientes y cambio de clave.
+- **Mensajería unificada** (`/admin/mensajes`): WhatsApp, Instagram, Facebook y Telegram en una sola
+  bandeja en tiempo real, con **chatbots** de respuesta automática.
 
 Misma estructura y tecnologías que TopLevel: **Node + Express 5 + EJS + MySQL/Sequelize + express-session +
-bcryptjs + multer + express-validator**, con CSS y JS separados por página (sin frameworks de CSS).
+bcryptjs + multer + express-validator + socket.io**, con CSS y JS separados por página (sin frameworks de CSS).
+
+## Mensajería unificada y chatbots
+
+```
+Panel de mensajes (EJS + CSS + JS)          /admin/mensajes · /admin/canales · /admin/chatbots
+        │  API REST + WebSockets (socket.io, tiempo real)
+Backend central (Express)                   src/services/mensajeriaService.js
+        │  webhooks                          /webhooks/meta · /webhooks/telegram/:id
+WhatsApp · Instagram · Facebook · Telegram  src/conectores/*.js
+        │
+MySQL: canal · contacto · mensaje · chatbot · chatbot_regla   (database/mensajeria.sql)
+```
+
+- **Bandeja** (`/admin/mensajes`): todas las conversaciones juntas, filtro por canal y no leídos, respuesta
+  desde el panel, aviso y contador al instante cuando entra un mensaje (aunque estés en otra sección).
+- **Canales** (`/admin/canales`): se conecta cada plataforma con sus datos; los tokens se guardan **cifrados**.
+  Sin datos, el canal queda en **modo demo**: todo funciona pero las respuestas no salen de verdad.
+- **Chatbots** (`/admin/chatbots`): bienvenida, reglas por palabras clave, respuesta por defecto y pase a una
+  persona ("asesor"). Variables: `{nombre}`, `{stock}` (autos publicados con precio), `{horarios}`.
+  Cuando responde una persona, el bot se pausa en esa conversación. Se prueba desde el mismo editor.
+- **Simular**: botón en la bandeja para hacer de cliente y probar todo sin conectar nada.
+
+### Conectar las plataformas
+
+| Plataforma | Qué necesitás | Cómo llegan los mensajes |
+|---|---|---|
+| **Telegram** | Token de @BotFather | Webhook si `APP_URL` es https; si no, *long polling* (anda en tu compu) |
+| **WhatsApp** | App de Meta + WhatsApp Cloud API: Phone Number ID y token permanente | Webhook de Meta |
+| **Facebook** | App de Meta + Messenger: ID y token de la página | Webhook de Meta |
+| **Instagram** | Cuenta profesional vinculada a la página: ID de la cuenta y token de la página | Webhook de Meta |
+
+Para Meta (WhatsApp, Instagram y Facebook) hay **un solo webhook**: `APP_URL/webhooks/meta`.
+En el `.env` completá `APP_URL` (https pública), `META_VERIFY_TOKEN` (lo inventás vos y lo pegás en Meta) y
+`META_APP_SECRET` (verifica que los mensajes vengan de Meta). En `/admin/canales` está la URL lista para copiar.
+Para probar Meta en tu compu necesitás un túnel https (por ejemplo `ngrok http 3000`).
+
+Las tablas de mensajería se crean solas al arrancar si la base ya estaba instalada (no se borra nada).
 
 ## Cómo correrla
 
@@ -54,7 +93,9 @@ src/
   model/database/           config + modelos Sequelize (Vehiculo, VehiculoImagen, Consulta, ClienteFoto, Usuario)
   middlewares/              soloAdmin, soloInvitados, limiteLogin, subirImagenes
   validations/              consulta y vehículo
-  helpers/                  datos de la concesionaria, formatos, íconos SVG, red
+  helpers/                  datos de la concesionaria, formatos, íconos SVG, red, cifrado
+  conectores/               WhatsApp, Instagram, Facebook (meta.js) y Telegram
+  tiempoReal.js             WebSockets (socket.io) para el panel
   views/                    inicio, error, admin/* y partials/
 public/
   css/  base · inicio · error · admin

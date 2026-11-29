@@ -17,6 +17,8 @@
   </div>
 </div>
 
+<%# Tiempo real: socket.io lo sirve el mismo servidor %>
+<script src="/socket.io/socket.io.js"></script>
 <script src="/js/base.js"></script>
 <script src="/js/admin.js"></script>
 <% if (locals.scriptAdmin) { %><script src="/js/<%= scriptAdmin %>.js"></script><% } %>

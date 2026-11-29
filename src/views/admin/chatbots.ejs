@@ -1,0 +1,43 @@
+<%- include('../partials/admin-inicio') %>
+<% const nombreCanal = Object.fromEntries(canales.map(c => [String(c.id), c.nombre])); %>
+
+<div class="adm-cab">
+  <div>
+    <h1>Chatbots</h1>
+    <p>Responden solos a los mensajes que llegan por los canales. Cuando contesta una persona, el bot se pausa en esa conversación.</p>
+  </div>
+  <a href="/admin/chatbots/nuevo" class="btn btn--naranja"><%- icono('plus') %>Nuevo chatbot</a>
+</div>
+
+<% if (!bots.length) { %>
+  <div class="vacio">
+    <%- icono('bot') %>
+    <h2>Todavía no hay chatbots</h2>
+    <p>Creá uno con respuestas por palabras clave: stock, financiación, horarios…</p>
+    <a href="/admin/chatbots/nuevo" class="btn btn--naranja"><%- icono('plus') %>Crear chatbot</a>
+  </div>
+<% } else { %>
+  <ul class="bots">
+    <% bots.forEach(b => { const ids = b.canales ? b.canales.split(',') : []; %>
+      <li class="bot <%= b.activo ? '' : 'bot--inactivo' %>" data-id="<%= b.id %>">
+        <span class="bot__icono"><%- icono('bot') %></span>
+        <div class="bot__info">
+          <a href="/admin/chatbots/<%= b.id %>/editar" class="bot__nombre"><%= b.nombre %></a>
+          <span class="bot__datos"><%= b.cantidadReglas %> regla<%= b.cantidadReglas === 1 ? '' : 's' %> &bull; <%= ids.length ? ids.map(i => nombreCanal[i] || '?').join(', ') : 'Todos los canales' %></span>
+        </div>
+        <button type="button" class="switch" role="switch" aria-checked="<%= b.activo %>" data-activo-bot>
+          <span class="switch__pista"><span class="switch__bola"></span></span><span>Activo</span>
+        </button>
+        <div class="bot__acciones">
+          <a href="/admin/chatbots/<%= b.id %>/editar" class="btn btn--gris btn--chico"><%- icono('edit') %>Editar</a>
+          <form action="/admin/chatbots/<%= b.id %>?_method=DELETE" method="POST" data-confirmar="Se va a borrar el chatbot «<%= b.nombre %>» con todas sus reglas.">
+            <button type="submit" class="icono-btn icono-btn--peligro" aria-label="Eliminar <%= b.nombre %>"><%- icono('trash') %></button>
+          </form>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+  <p class="panel__ayuda" style="margin-top:1rem">Si hay varios activos para el mismo canal, responde el primero de la lista.</p>
+<% } %>
+
+<%- include('../partials/admin-fin', { scriptAdmin: 'admin-chatbots' }) %>

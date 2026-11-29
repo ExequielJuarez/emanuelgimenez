@@ -21,12 +21,21 @@
     "method-override": "^3.0.0",
     "multer": "^2.5.0",
     "mysql2": "^3.24.6",
-    "sequelize": "^6.37.8"
+    "sequelize": "^6.37.8",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
   },
   "engines": {
     "node": ">=20"
+  },
+  "nodemonConfig": {
+    "ignore": [
+      "public/*",
+      "database/*",
+      "*.md"
+    ],
+    "ext": "js,json"
   }
 }

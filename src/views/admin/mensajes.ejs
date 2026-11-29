@@ -1,0 +1,105 @@
+<%- include('../partials/admin-inicio') %>
+<% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram' }; %>
+
+<div class="bandeja" id="bandeja" data-abrir="<%= abrir || '' %>">
+  <%# ═════════ Lista de conversaciones ═════════ %>
+  <aside class="bandeja__lista" aria-label="Conversaciones">
+    <div class="bandeja__cab">
+      <h1>Mensajes</h1>
+      <button type="button" class="btn btn--gris btn--chico" id="btnSimular" title="Simular un mensaje entrante para probar"><%- icono('zap') %><span>Simular</span></button>
+    </div>
+
+    <label class="adm-buscar bandeja__buscar">
+      <span class="sr-only">Buscar conversación</span>
+      <%- icono('search') %>
+      <input type="search" id="buscarConv" placeholder="Buscar nombre, teléfono o mensaje" autocomplete="off">
+    </label>
+
+    <div class="pestanas bandeja__filtros" role="group" aria-label="Filtrar por canal">
+      <button type="button" class="pestana activo" data-filtro-canal="">Todos</button>
+      <% Object.entries(nombresCanal).forEach(([tipo, nombre]) => { %>
+        <button type="button" class="pestana pestana--<%= tipo %>" data-filtro-canal="<%= tipo %>"><span class="punto-canal punto-canal--<%= tipo %>"></span><%= nombre %></button>
+      <% }) %>
+      <button type="button" class="pestana" id="filtroNoLeidos" aria-pressed="false">No leídos</button>
+    </div>
+
+    <ul class="conversaciones" id="listaConv" aria-live="polite"></ul>
+    <div class="vacio vacio--chico" id="listaVacia" hidden>
+      <%- icono('inbox') %>
+      <p id="listaVaciaTexto">No hay conversaciones.</p>
+    </div>
+  </aside>
+
+  <%# ═════════ Conversación abierta ═════════ %>
+  <section class="bandeja__chat" id="chat" aria-label="Conversación">
+    <div class="chat-vacio" id="chatVacio">
+      <%- icono('message-circle') %>
+      <h2>Todos tus mensajes en un solo lugar</h2>
+      <p>WhatsApp, Instagram, Facebook y Telegram llegan acá en tiempo real. Elegí una conversación para responder.</p>
+      <a href="/admin/canales" class="btn btn--gris btn--chico"><%- icono('plug') %>Conectar canales</a>
+    </div>
+
+    <div class="chat" id="chatAbierto" hidden>
+      <header class="chat__cab">
+        <button type="button" class="icono-btn chat__volver" id="btnVolver" aria-label="Volver a la lista"><%- icono('arrow-left') %></button>
+        <span class="avatar" id="chatAvatar"></span>
+        <div class="chat__quien">
+          <strong id="chatNombre"></strong>
+          <span id="chatSub"></span>
+        </div>
+        <button type="button" class="bot-toggle" id="btnBot" aria-pressed="false" title="Activar o pausar el chatbot en esta conversación">
+          <%- icono('bot') %><span id="btnBotTexto">Bot activo</span>
+        </button>
+        <button type="button" class="icono-btn icono-btn--peligro" id="btnBorrarConv" aria-label="Eliminar conversación"><%- icono('trash') %></button>
+      </header>
+
+      <div class="chat__hilo" id="hilo" aria-live="polite">
+        <button type="button" class="chat__mas" id="btnAnteriores" hidden>Cargar mensajes anteriores</button>
+        <div id="mensajes"></div>
+      </div>
+
+      <p class="chat__demo" id="chatDemo" hidden><%- icono('alert') %><span>Canal en <strong>modo demo</strong>: las respuestas se guardan pero no se envían.</span><a href="/admin/canales">Conectarlo</a></p>
+
+      <form class="chat__escribir" id="formEnviar" autocomplete="off">
+        <label class="sr-only" for="campoMensaje">Mensaje</label>
+        <textarea id="campoMensaje" rows="1" maxlength="4000" placeholder="Escribí una respuesta…" enterkeyhint="send"></textarea>
+        <button type="submit" class="chat__enviar" aria-label="Enviar"><%- icono('send') %></button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<%# Plantillas de íconos para el JS %>
+<% ['whatsapp', 'instagram', 'facebook', 'telegram', 'bot', 'user', 'alert', 'check-circle', 'clock'].forEach(n => { %>
+  <template id="ico-<%= n %>"><%- icono(n) %></template>
+<% }) %>
+
+<%# Simulador de mensaje entrante %>
+<div class="modal" id="modalSimular" role="dialog" aria-modal="true" aria-labelledby="simularTitulo" hidden>
+  <div class="modal__caja modal__caja--chica">
+    <div class="modal__cab">
+      <h3 id="simularTitulo"><span class="punto"></span>Simular mensaje</h3>
+      <button type="button" class="icono-btn icono-btn--claro" data-cerrar aria-label="Cerrar"><%- icono('x') %></button>
+    </div>
+    <form class="asesor" id="formSimular">
+      <p class="panel__ayuda" style="margin:0">Hace de cuenta que un cliente escribe por un canal: sirve para probar la bandeja y los chatbots sin conectar nada.</p>
+      <label class="campo">
+        <span>Canal</span>
+        <select name="canal_id">
+          <% canales.forEach(c => { %><option value="<%= c.id %>"><%= nombresCanal[c.tipo] %><%= c.nombre !== nombresCanal[c.tipo] ? ` · ${c.nombre}` : '' %></option><% }) %>
+        </select>
+      </label>
+      <label class="campo">
+        <span>Nombre del cliente</span>
+        <input type="text" name="nombre" maxlength="80" value="Cliente de prueba" required>
+      </label>
+      <label class="campo">
+        <span>Mensaje</span>
+        <textarea name="texto" rows="2" maxlength="1000" required placeholder="Hola, ¿qué autos tienen?">Hola, ¿qué autos tienen?</textarea>
+      </label>
+      <button type="submit" class="btn btn--naranja btn--bloque"><%- icono('zap') %>Enviar como cliente</button>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/admin-fin', { scriptAdmin: 'admin-mensajes' }) %>

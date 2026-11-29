@@ -1,0 +1,8 @@
+// Todos los conectores. Cada uno sabe probar la conexión y enviar mensajes
+// a su plataforma con la misma interfaz, así el resto del sistema no distingue.
+module.exports = {
+  whatsapp: require("./whatsapp"),
+  instagram: require("./instagram"),
+  facebook: require("./facebook"),
+  telegram: require("./telegram"),
+};

@@ -6,6 +6,12 @@ CREATE DATABASE IF NOT EXISTS emanuelgimenez_automotores
 USE emanuelgimenez_automotores;
 
 SET FOREIGN_KEY_CHECKS = 0;
+-- Mensajería (se vuelve a crear con database/mensajeria.sql)
+DROP TABLE IF EXISTS chatbot_regla;
+DROP TABLE IF EXISTS chatbot;
+DROP TABLE IF EXISTS mensaje;
+DROP TABLE IF EXISTS contacto;
+DROP TABLE IF EXISTS canal;
 DROP TABLE IF EXISTS cliente_foto;
 DROP TABLE IF EXISTS consulta;
 DROP TABLE IF EXISTS vehiculo_imagen;

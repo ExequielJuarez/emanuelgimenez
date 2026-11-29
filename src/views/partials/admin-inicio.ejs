@@ -1,12 +1,17 @@
 <%# Armazón del panel. Cada vista lo abre con admin-inicio y lo cierra con admin-fin %>
-<% const sec = locals.seccion || ''; const nuevas = locals.consultasNuevas || 0;
+<% const sec = locals.seccion || ''; const nuevas = locals.consultasNuevas || 0; const noLeidos = locals.mensajesNoLeidos || 0;
+   // [clave, url, nombre, ícono, número, atributo del contador, ¿va en la barra de abajo del celular?, grupo]
    const items = [
-     ['dashboard', '/admin', 'Resumen', 'gauge', 0],
-     ['vehiculos', '/admin/vehiculos', 'Vehículos', 'car', 0],
-     ['consultas', '/admin/consultas', 'Consultas', 'message-circle', nuevas],
-     ['clientes', '/admin/clientes', 'Clientes', 'image', 0],
-     ['cuenta', '/admin/cuenta', 'Mi cuenta', 'user', 0],
+     ['dashboard', '/admin', 'Resumen', 'gauge', 0, '', true, ''],
+     ['mensajes', '/admin/mensajes', 'Mensajes', 'inbox', noLeidos, 'data-contador-mensajes', true, ''],
+     ['vehiculos', '/admin/vehiculos', 'Vehículos', 'car', 0, '', true, ''],
+     ['consultas', '/admin/consultas', 'Consultas', 'message-circle', nuevas, 'data-contador-consultas', true, ''],
+     ['clientes', '/admin/clientes', 'Clientes', 'image', 0, '', false, ''],
+     ['canales', '/admin/canales', 'Canales', 'plug', 0, '', false, 'Mensajería'],
+     ['chatbots', '/admin/chatbots', 'Chatbots', 'bot', 0, '', false, 'Mensajería'],
+     ['cuenta', '/admin/cuenta', 'Mi cuenta', 'user', 0, '', false, 'Cuenta'],
    ];
+   const enMas = items.some(([k, , , , , , abajo]) => !abajo && k === sec);
 %>
 <!DOCTYPE html>
 <html lang="es">
@@ -23,6 +28,7 @@
   <script>document.addEventListener('error', function (e) { var i = e.target; if (i.tagName === 'IMG' && !i.dataset.sinFoto) { i.dataset.sinFoto = '1'; i.src = '/img/sin-foto.svg'; } }, true);</script>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/mensajeria.css">
 </head>
 <body class="adm-body">
 <a href="#contenido" class="saltar">Saltar al contenido</a>
@@ -46,16 +52,31 @@
 
   <%# Menú: lateral en PC, barra inferior en celular %>
   <nav class="adm-nav" aria-label="Menú del panel">
-    <% items.forEach(([k, url, nombre, ic, n]) => { %>
-      <a href="<%= url %>" class="<%= sec === k ? 'activo' : '' %>" <%- sec === k ? 'aria-current="page"' : '' %>>
-        <span class="adm-nav__icono"><%- icono(ic) %><% if (n) { %><b class="adm-nav__n" data-contador-consultas><%= n %></b><% } %></span>
+    <% let grupoAnterior = ''; items.forEach(([k, url, nombre, ic, n, attr, abajo, grupo]) => { %>
+      <% if (grupo && grupo !== grupoAnterior) { grupoAnterior = grupo; %><span class="adm-nav__grupo"><%= grupo %></span><% } %>
+      <a href="<%= url %>" class="<%= sec === k ? 'activo' : '' %> <%= abajo ? 'abajo' : '' %>" <%- sec === k ? 'aria-current="page"' : '' %>>
+        <span class="adm-nav__icono"><%- icono(ic) %><% if (attr) { %><b class="adm-nav__n" <%- attr %> <%= n ? '' : 'hidden' %>><%= n %></b><% } %></span>
         <span class="adm-nav__texto"><%= nombre %></span>
       </a>
     <% }) %>
+    <%# Celular: lo que no entra en la barra va en "Más" %>
+    <button type="button" class="adm-nav__mas <%= enMas ? 'activo' : '' %>" id="btnMas" aria-expanded="false" aria-controls="menuMas">
+      <span class="adm-nav__icono"><%- icono('menu') %></span>
+      <span class="adm-nav__texto">Más</span>
+    </button>
     <div class="adm-nav__usuario">
       <span class="adm-nav__inicial"><%= usuario.nombre.charAt(0).toUpperCase() %></span>
       <span><%= usuario.nombre %><small><%= usuario.email %></small></span>
     </div>
   </nav>
 
-  <main class="adm-main" id="contenido">
+  <%# Hoja "Más" (solo celular) %>
+  <div class="adm-mas-fondo" id="masFondo" hidden></div>
+  <div class="adm-mas" id="menuMas" hidden>
+    <% items.filter(([, , , , , , abajo]) => !abajo).forEach(([k, url, nombre, ic]) => { %>
+      <a href="<%= url %>" class="<%= sec === k ? 'activo' : '' %>"><%- icono(ic) %><span><%= nombre %></span><%- icono('chevron-right') %></a>
+    <% }) %>
+    <a href="/" target="_blank" rel="noopener"><%- icono('external') %><span>Ver la web</span><%- icono('chevron-right') %></a>
+  </div>
+
+  <main class="adm-main <%= locals.mainClase || '' %>" id="contenido">
