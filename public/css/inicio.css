@@ -222,7 +222,7 @@
   min-width: 0;
   background: var(--blanco);
   border: 1px solid var(--borde);
-  border-radius: var(--radio-xl);
+  border-radius: 0; /* esquinas rectas */
   box-shadow: var(--sombra-m);
   overflow: hidden;
   transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
