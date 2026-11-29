@@ -50,19 +50,7 @@
 </section>
 <% } %>
 
-<%# ═════════ 3. Banner: vender o entregar tu usado ═════════ %>
-<section id="consignaciones" class="contenedor seccion seccion--vender">
-  <div class="vender">
-    <div class="vender__texto">
-      <span class="vender__insignia">Plan Llave contra Llave</span>
-      <h2>¿Querés vender o entregar tu usado en parte de pago?</h2>
-      <p>Cotizamos tu auto en el acto con la mejor tasación del mercado y gestoría propia incluida.</p>
-    </div>
-    <button type="button" class="btn btn--naranja btn--grande vender__btn" data-asesor="Cotización para Vender o Entregar mi Vehículo"><%- icono('message-circle') %>Consultar con asesor</button>
-  </div>
-</section>
-
-<%# ═════════ 4. Financiación y permutas + formulario con un asesor ═════════ %>
+<%# ═════════ 3. Financiación y permutas + formulario con un asesor ═════════ %>
 <section id="financiacion" class="banda">
   <div class="contenedor financiacion">
     <div class="financiacion__texto">
@@ -135,7 +123,7 @@
   </div>
 </section>
 
-<%# ═════════ 5. Nuestra concesionaria ═════════ %>
+<%# ═════════ 4. Nuestra concesionaria ═════════ %>
 <section id="nosotros" class="banda banda--gris">
   <div class="contenedor nosotros">
     <div class="nosotros__foto">
@@ -181,7 +169,7 @@
   </div>
 </section>
 
-<%# ═════════ 6. Clientes: fotos de entregas (se cargan desde el panel) ═════════ %>
+<%# ═════════ 5. Clientes: fotos de entregas (se cargan desde el panel) ═════════ %>
 <% if (clientes.length) { %>
 <section id="clientes" class="contenedor seccion seccion--clientes">
   <div class="seccion__cab">
@@ -222,7 +210,7 @@
 <script type="application/json" id="datosClientes"><%- JSON.stringify(clientes.map(cl => ({ url: cl.url, titulo: cl.titulo || '' }))).replace(/</g, '\\u003c') %></script>
 <% } %>
 
-<%# ═════════ 7. Dónde encontrarnos ═════════ %>
+<%# ═════════ 6. Dónde encontrarnos ═════════ %>
 <section id="ubicacion" class="banda banda--gris">
   <div class="contenedor">
     <span class="sobretitulo sobretitulo--naranja">Visitanos en nuestro salón</span>

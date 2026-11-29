@@ -420,7 +420,7 @@
 
 /* ═════════ CONSULTAS DE LA WEB EN LA BANDEJA ═════════ */
 .canal-bg--web, .punto-canal--web { background: var(--naranja); }
-.consulta-msj { min-width: min(18rem, 100%); border-left: 3px solid var(--naranja); }
+.consulta-msj { min-width: min(18rem, 100%); }
 .consulta-msj__etq { color: var(--naranja-oscuro); }
 .consulta-msj__motivo { display: block; margin: 0.125rem 0 0.375rem; color: var(--azul-oscuro); font-size: 0.9375rem; }
 .consulta-msj__auto { display: inline-flex; align-items: center; gap: 0.375rem; margin-bottom: 0.375rem; font-weight: 700; font-size: 0.8125rem; color: var(--azul); text-decoration: underline; }

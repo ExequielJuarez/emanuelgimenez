@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   INICIO · portada, destacados, stock con filtros y vender mi auto
+   INICIO · portada, destacados, financiación, nosotros, clientes y ubicación
    ═══════════════════════════════════════════════════════════ */
 
 /* ═════════ 1. PORTADA ═════════ */
@@ -131,8 +131,7 @@
 }
 
 /* ═════════ SECCIONES ═════════ */
-.seccion--destacados { padding-top: 2.5rem; padding-bottom: 2rem; }
-.seccion--vender { padding-bottom: 4rem; }
+.seccion--destacados { padding-top: 2.5rem; padding-bottom: 3.5rem; }
 .seccion__cab {
   display: flex;
   align-items: center;
@@ -327,48 +326,6 @@
   .sin-resultados__botones { flex-direction: row; }
 }
 
-/* ═════════ 3. BANNER VENDER MI AUTO ═════════ */
-.vender {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 1.5rem;
-  border-radius: var(--radio-xl);
-  color: var(--blanco);
-  box-shadow: var(--sombra-xl);
-  background:
-    repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255, 255, 255, 0.06) 3px, rgba(255, 255, 255, 0.06) 5px),
-    linear-gradient(to bottom right, var(--azul-oscuro), var(--azul));
-}
-.vender__texto { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; max-width: 42rem; }
-.vender__insignia {
-  background: var(--naranja);
-  font-size: 0.75rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-}
-.vender h2 {
-  font-family: var(--fuente-racing);
-  font-weight: 900;
-  font-style: italic;
-  text-transform: uppercase;
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-.vender p { color: var(--azul-texto); font-size: 0.875rem; }
-.vender__btn { width: 100%; min-height: 3.5rem; flex-shrink: 0; box-shadow: var(--sombra-naranja); }
-@media (min-width: 640px) {
-  .vender { padding: 2.5rem; }
-  .vender h2 { font-size: 2.25rem; }
-  .vender p { font-size: 1rem; }
-}
-@media (min-width: 1024px) {
-  .vender { flex-direction: row; align-items: center; justify-content: space-between; }
-  .vender__btn { width: auto; padding-inline: 1.75rem; }
-}
 
 /* ═════════ 6. CLIENTES ═════════
    Celular: carrusel deslizable · Tablet: 3 columnas · PC: 4 columnas */

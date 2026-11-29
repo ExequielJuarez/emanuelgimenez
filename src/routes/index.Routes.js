@@ -10,7 +10,7 @@ router.get("/", inicioController.inicio);
 
 // Catálogo completo con filtros · acceso directo a "Vender mi auto"
 router.get("/vehiculos", inicioController.catalogo);
-router.get("/vender", (req, res) => res.redirect("/#consignaciones"));
+router.get("/vender", (req, res) => res.redirect("/#financiacion"));
 
 // ── CONSULTAS (modal "Consultar con asesor") ─────────────────
 router.post("/consultas", consultaValidator, consultaController.crear);
