@@ -29,6 +29,16 @@
   </section>
 
   <section class="panel">
+    <h2 class="panel__titulo">Tu nombre</h2>
+    <p class="panel__ayuda">Es el que aparece en el saludo del Resumen y en el menú.</p>
+    <form action="/admin/nombre" method="POST" class="campos campos--uno" style="margin-bottom:1.5rem">
+      <label class="campo">
+        <span>Nombre</span>
+        <input type="text" name="nombre" value="<%= usuario.nombre %>" required maxlength="80" autocomplete="name">
+      </label>
+      <button type="submit" class="btn btn--naranja"><%- icono('check-circle') %>Guardar nombre</button>
+    </form>
+
     <h2 class="panel__titulo">Sesión</h2>
     <p class="panel__ayuda">Si usaste el panel en una compu que no es tuya, cerrá la sesión al terminar.</p>
     <form action="/admin/logout" method="POST">

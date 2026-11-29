@@ -51,7 +51,7 @@ const leer = (archivo) =>
     const clave = process.env.ADMIN_CLAVE || "admin1234";
     await conexion.query(`USE \`${DB}\``);
     await conexion.query("INSERT INTO usuario (nombre, email, clave, rol) VALUES (?, ?, ?, 'admin')", [
-      process.env.ADMIN_NOMBRE || "Emanuel",
+      process.env.ADMIN_NOMBRE || "Damian",
       email,
       await bcrypt.hash(clave, 10),
     ]);

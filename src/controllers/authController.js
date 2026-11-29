@@ -44,6 +44,23 @@ module.exports = {
   },
 
   // POST /admin/clave → cambiar la clave desde el panel
+  // POST /admin/nombre → cambia el nombre que se muestra en el panel
+  async cambiarNombre(req, res, next) {
+    try {
+      const nombre = String(req.body.nombre || "").trim().slice(0, 80);
+      if (!nombre) {
+        req.session.flash = "Escribí un nombre.";
+        req.session.flashTipo = "error";
+      } else {
+        await usuarioService.cambiarNombre(req.session.usuarioLogueado.id, nombre);
+        req.session.flash = "Nombre actualizado.";
+      }
+      res.redirect("/admin/cuenta");
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async cambiarClave(req, res, next) {
     try {
       const { actual, nueva, repetir } = req.body;

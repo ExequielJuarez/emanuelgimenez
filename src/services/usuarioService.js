@@ -15,6 +15,10 @@ module.exports = {
     return { id: usuario.id, nombre: usuario.nombre, email: usuario.email, rol: usuario.rol };
   },
 
+  async cambiarNombre(id, nombre) {
+    await db.Usuario.update({ nombre }, { where: { id } });
+  },
+
   async cambiarClave(id, actual, nueva) {
     const usuario = await db.Usuario.findByPk(id);
     if (!usuario || !(await bcrypt.compare(String(actual || ""), usuario.clave))) return false;

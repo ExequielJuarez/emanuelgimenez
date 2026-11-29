@@ -100,5 +100,6 @@ router.post("/api/chatbots/:id/probar", chatbots.probar);
 // ── Mi cuenta ──────────────────────────────────────────────
 router.get("/cuenta", admin.cuenta);
 router.post("/clave", auth.cambiarClave);
+router.post("/nombre", auth.cambiarNombre);
 
 module.exports = router;
