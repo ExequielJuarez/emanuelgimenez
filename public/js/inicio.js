@@ -3,12 +3,10 @@
 (() => {
   const { $, $$, abrirModal } = window.EG;
 
-  // ═════════ VIDEO DE LA PORTADA ═════════
-  // Si el celular pide "reducir movimiento", el video queda quieto (se ve el primer cuadro)
-  const video = $("#portadaVideo");
-  if (video && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    video.removeAttribute("autoplay");
-    video.pause();
+  // ═════════ VIDEOS DE FONDO (portada y "Nuestra concesionaria") ═════════
+  // Si el celular pide "reducir movimiento", quedan quietos (se ve la foto / el primer cuadro)
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    $$("[data-video-fondo]").forEach((v) => { v.removeAttribute("autoplay"); v.pause(); });
   }
 
   // ═════════ CARRUSEL DE DESTACADOS ═════════

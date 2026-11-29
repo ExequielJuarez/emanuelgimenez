@@ -5,7 +5,7 @@
 <%# ═════════ 1. Portada con video de fondo (sin audio) + botón "Ver stock" ═════════ %>
 <section id="inicio" class="portada">
   <%# Mientras carga el video (o si no se puede reproducir) se ve la foto %>
-  <video class="portada__fondo" id="portadaVideo" autoplay muted loop playsinline disablepictureinpicture preload="auto" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1">
+  <video class="portada__fondo" id="portadaVideo" data-video-fondo autoplay muted loop playsinline disablepictureinpicture preload="auto" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1">
     <source src="/video/portada.mp4" type="video/mp4">
   </video>
   <div class="portada__degrade"></div>
@@ -127,7 +127,10 @@
 <section id="nosotros" class="banda banda--gris">
   <div class="contenedor nosotros">
     <div class="nosotros__foto">
-      <img src="/img/portada/portada.webp" alt="Salón de <%= c.nombre %>" loading="lazy" decoding="async" width="1600" height="1067">
+      <%# Video sin audio (mientras carga se ve la foto) %>
+      <video autoplay muted loop playsinline disablepictureinpicture preload="metadata" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1" data-video-fondo>
+        <source src="/video/nosotros.mp4" type="video/mp4">
+      </video>
       <span class="nosotros__nombre"><%= c.nombre %></span>
       <div class="nosotros__datos">
         <div><strong class="naranja"><%= c.trayectoria %></strong><span>De trayectoria en el rubro automotor</span></div>
