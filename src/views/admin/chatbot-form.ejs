@@ -106,7 +106,7 @@
           <% canales.forEach(c => { %>
             <label class="check-canal">
               <input type="checkbox" name="canales" value="<%= c.id %>" <%= elegidos.includes(c.id) ? 'checked' : '' %>>
-              <span class="canal__logo canal__logo--<%= c.tipo %> canal__logo--chico"><%- icono(c.tipo) %></span>
+              <span class="canal__logo canal__logo--<%= c.tipo %> canal__logo--chico"><%- icono(c.tipo === 'zernio' ? 'zap' : c.tipo) %></span>
               <span><%= c.nombre %></span>
             </label>
           <% }) %>

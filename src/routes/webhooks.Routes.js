@@ -6,6 +6,9 @@ const webhook = require("../controllers/webhookController");
 router.get("/meta", webhook.verificarMeta);
 router.post("/meta", webhook.recibirMeta);
 
+// Zernio (Facebook e Instagram)
+router.post("/zernio/:id", webhook.recibirZernio);
+
 // Telegram
 router.post("/telegram/:id", webhook.recibirTelegram);
 

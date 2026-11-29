@@ -1,0 +1,152 @@
+// Zernio (https://zernio.com): API unificada que ya tiene los permisos de Meta.
+// Conectás tu página de Facebook y tu Instagram en Zernio, pegás la API key acá
+// y los mensajes de cualquier persona llegan a la bandeja (y se responden desde el panel).
+// Las 2 primeras cuentas conectadas en Zernio son gratis.
+//
+// API: https://docs.zernio.com · base https://zernio.com/api/v1 · Authorization: Bearer sk_…
+const crypto = require("crypto");
+const { cifrar } = require("../helpers/cifrado");
+
+const BASE = () => (process.env.ZERNIO_BASE_URL || "https://zernio.com/api/v1").replace(/\/$/, "");
+
+async function api(apiKey, ruta, { metodo = "GET", datos } = {}) {
+  const r = await fetch(`${BASE()}/${ruta}`, {
+    method: metodo,
+    headers: { Authorization: `Bearer ${apiKey}`, ...(datos ? { "Content-Type": "application/json" } : {}) },
+    body: datos ? JSON.stringify(datos) : undefined,
+    signal: AbortSignal.timeout(15000),
+  });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok || json.success === false) {
+    if (r.status === 401) throw new Error("Zernio rechazó la API key: revisala en Zernio → Settings → API Keys");
+    const detalle = json.error?.message || json.message || json.error || `Zernio respondió ${r.status}`;
+    const e = new Error(typeof detalle === "string" ? detalle : JSON.stringify(detalle));
+    e.status = r.status;
+    throw e;
+  }
+  return json;
+}
+
+// Cuentas de Facebook e Instagram conectadas en Zernio
+async function cuentas(apiKey) {
+  const r = await api(apiKey, "accounts?limit=100");
+  return (r.accounts || [])
+    .filter((c) => ["facebook", "instagram"].includes(String(c.platform).toLowerCase()))
+    .filter((c) => c.isActive !== false && String(c.status || "connected") !== "disconnected")
+    .map((c) => ({
+      id: c._id || c.id,
+      red: String(c.platform).toLowerCase(),
+      nombre: c.displayName || c.metadata?.selectedPageName || c.username || c._id,
+      usuario: c.username || null,
+      reconectar: !!c.needsReconnection,
+    }));
+}
+
+// La conversación se guarda como "idCuenta:idConversación" (hace falta para responder)
+const separar = (externoId) => {
+  const i = String(externoId).indexOf(":");
+  return i > 0 ? { cuenta: externoId.slice(0, i), conversacion: externoId.slice(i + 1) } : { cuenta: null, conversacion: externoId };
+};
+
+const TIPOS = { image: "imagen", video: "video", audio: "audio", file: "documento", sticker: "sticker" };
+const TEXTO_TIPO = { imagen: "📷 Imagen", video: "🎬 Video", audio: "🎤 Audio", documento: "📎 Documento", sticker: "Sticker" };
+
+// Cuerpo del webhook message.received → mensaje normalizado (o null)
+function parsear(cuerpo) {
+  if (!cuerpo || cuerpo.event !== "message.received") return null;
+  const m = cuerpo.message || {};
+  const cuenta = cuerpo.account?.accountId || cuerpo.account?.id || m.accountId;
+  const conversacion = cuerpo.conversation?.id || m.conversationId;
+  const red = String(m.platform || cuerpo.account?.platform || "").toLowerCase();
+  if (!cuenta || !conversacion || !["facebook", "instagram"].includes(red)) return null;
+  // Otra app maneja ese hilo (standby): no se procesa
+  if (m.metadata?.standby) return null;
+
+  const adj = (m.attachments || [])[0];
+  const tipo = m.text ? "texto" : TIPOS[String(adj?.type || "").toLowerCase()] || "otro";
+  return {
+    saliente: String(m.direction).toLowerCase() === "outgoing",
+    contacto: {
+      externo_id: `${cuenta}:${conversacion}`,
+      nombre: m.direction === "outgoing" ? null : m.sender?.name || m.sender?.username || null,
+      usuario: m.direction === "outgoing" ? null : m.sender?.username || null,
+      origen: red,
+    },
+    mensaje: {
+      // El id de la plataforma coincide con el que devuelve el envío: así no se duplican los propios
+      externo_id: String(m.platformMessageId || m.id || cuerpo.id),
+      tipo,
+      texto: m.text || TEXTO_TIPO[tipo] || "Mensaje",
+      media_url: null, // los links de Meta vencen: no se guardan
+    },
+  };
+}
+
+// Firma de Zernio: HMAC-SHA256 del cuerpo crudo con el secreto, en hex
+function firmaValida(rawBody, firma, secreto) {
+  if (!secreto || !firma) return false;
+  const esperada = crypto.createHmac("sha256", secreto).update(rawBody || "").digest("hex");
+  const a = Buffer.from(String(firma).toLowerCase());
+  const b = Buffer.from(esperada);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+module.exports = {
+  tipo: "zernio",
+  nombre: "Zernio (Facebook e Instagram)",
+  webhook: "zernio",
+  campos: [{ clave: "apiKey", etiqueta: "API key de Zernio", ayuda: "Zernio → Settings → API Keys (empieza con sk_)", secreto: true }],
+  identificador: () => null,
+  cuentas,
+  parsear,
+  firmaValida,
+
+  async probar(cred) {
+    const lista = await cuentas(cred.apiKey);
+    if (!lista.length) throw new Error("La API key funciona, pero no hay Facebook ni Instagram conectados en Zernio (Accounts → Connect)");
+    const avisos = lista.filter((c) => c.reconectar).map((c) => c.nombre);
+    const texto = lista.map((c) => `${c.red === "instagram" ? "Instagram" : "Facebook"}: ${c.usuario ? "@" + c.usuario : c.nombre}`).join(" · ");
+    return avisos.length ? `${texto} (⚠️ reconectá en Zernio: ${avisos.join(", ")})` : texto;
+  },
+
+  // Responder una conversación. Fuera de las 24 h, si responde una persona,
+  // Meta permite hasta 7 días con la etiqueta HUMAN_AGENT.
+  async enviar(cred, contacto, texto, { autor } = {}) {
+    const { cuenta, conversacion } = separar(contacto.externo_id);
+    if (!cuenta) throw new Error("Conversación de Zernio sin cuenta asociada");
+    const ruta = `inbox/conversations/${encodeURIComponent(conversacion)}/messages`;
+    try {
+      const r = await api(cred.apiKey, ruta, { metodo: "POST", datos: { accountId: cuenta, message: texto } });
+      return { externo_id: r.data?.messageId || null };
+    } catch (e) {
+      const ventana = /24|window|ventana|outside|allowed/i.test(e.message);
+      if (!ventana || autor !== "agente") throw e;
+      const r = await api(cred.apiKey, ruta, {
+        metodo: "POST",
+        datos: { accountId: cuenta, message: texto, messagingType: "MESSAGE_TAG", messageTag: "HUMAN_AGENT" },
+      });
+      return { externo_id: r.data?.messageId || null };
+    }
+  },
+
+  // Al guardar la API key: crea (o actualiza) el webhook en Zernio apuntando a este panel.
+  // El secreto de la firma lo genera el panel y queda guardado (cifrado) con la API key.
+  async conectar(canal, cred) {
+    const appUrl = (process.env.APP_URL || "").replace(/\/$/, "");
+    if (!appUrl.startsWith("https://")) {
+      throw new Error("Zernio necesita la dirección pública https de la web: completá APP_URL en el .env y reiniciá");
+    }
+    const url = `${appUrl}/webhooks/zernio/${canal.id}`;
+    const secreto = cred.webhookSecret || crypto.randomBytes(24).toString("hex");
+    const datos = { name: "Panel Emanuel Gimenez", url, secret: secreto, events: ["message.received"], isActive: true };
+
+    const existentes = await api(cred.apiKey, "webhooks/settings").catch(() => ({}));
+    const lista = existentes.webhooks || existentes.data || [];
+    const previo = (Array.isArray(lista) ? lista : []).find((w) => w.url === url);
+    if (previo) await api(cred.apiKey, "webhooks/settings", { metodo: "PUT", datos: { webhookId: previo._id || previo.id, ...datos } });
+    else await api(cred.apiKey, "webhooks/settings", { metodo: "POST", datos });
+
+    if (secreto !== cred.webhookSecret) await canal.update({ credenciales: cifrar({ ...cred, webhookSecret: secreto }) });
+    return "webhook";
+  },
+};

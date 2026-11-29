@@ -1,9 +1,11 @@
 // Webhooks: por acá entran los mensajes de las plataformas.
 //   GET/POST /webhooks/meta           → WhatsApp, Instagram y Facebook (una sola URL para la app de Meta)
 //   POST     /webhooks/telegram/:id   → Telegram (cuando APP_URL es https)
+//   POST     /webhooks/zernio/:id     → Facebook e Instagram a través de Zernio
 const crypto = require("crypto");
 const meta = require("../conectores/meta");
 const telegram = require("../conectores/telegram");
+const zernio = require("../conectores/zernio");
 const canalService = require("../services/canalService");
 const mensajeria = require("../services/mensajeriaService");
 const { firmaCanal } = require("../helpers/cifrado");
@@ -39,6 +41,24 @@ module.exports = {
       } catch (e) {
         console.error("❌ Webhook Meta:", e.message);
       }
+    }
+  },
+
+  // Zernio firma cada aviso con HMAC-SHA256 del cuerpo (secreto creado por el panel)
+  async recibirZernio(req, res) {
+    const canal = await canalService.porId(Number(req.params.id)).catch(() => null);
+    if (!canal || canal.tipo !== "zernio" || !canal.activo) return res.sendStatus(404);
+    const { webhookSecret } = canalService.credenciales(canal);
+    if (!zernio.firmaValida(req.rawBody, req.get("x-zernio-signature") || req.get("x-late-signature"), webhookSecret)) {
+      return res.sendStatus(401);
+    }
+    // Zernio pide responder en menos de 5 segundos: se contesta y después se procesa
+    res.sendStatus(200);
+    try {
+      const n = zernio.parsear(req.body);
+      if (n) await mensajeria.recibir({ ...n, canal });
+    } catch (e) {
+      console.error("❌ Webhook Zernio:", e.message);
     }
   },
 

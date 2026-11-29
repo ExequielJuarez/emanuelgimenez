@@ -13,17 +13,6 @@ Showroom digital de la concesionaria + **panel de administración**.
 Misma estructura y tecnologías que TopLevel: **Node + Express 5 + EJS + MySQL/Sequelize + express-session +
 bcryptjs + multer + express-validator + socket.io**, con CSS y JS separados por página (sin frameworks de CSS).
 
-## Kommo
-
-En **/admin/kommo** se conecta la web con tu cuenta de Kommo, sin tocar el código:
-
-1. **Botón de chat en la web**: pegás el código del botón que da Kommo (Ajustes → Canales → botón para la web).
-   Se guardan solo el ID y el hash, y la web arma el script con esos datos. Los mensajes llegan a la bandeja de
-   Kommo por los canales que tengas vinculados ahí (WhatsApp, Instagram, Facebook…).
-2. **Consultas → leads**: con el subdominio y un token de larga duración (Kommo → Ajustes → Integraciones →
-   Crear integración → Llaves y alcances), cada "Consultar con asesor" se crea como lead con contacto, teléfono,
-   etiquetas *Web* y una nota con el motivo. Si Kommo falla, la consulta igual queda en el panel y el error se ve en /admin/kommo.
-
 ## Mensajería unificada y chatbots
 
 ```
@@ -44,6 +33,20 @@ MySQL: canal · contacto · mensaje · chatbot · chatbot_regla   (database/mens
   persona ("asesor"). Variables: `{nombre}`, `{stock}` (autos publicados con precio), `{horarios}`.
   Cuando responde una persona, el bot se pausa en esa conversación. Se prueba desde el mismo editor.
 - **Simular**: botón en la bandeja para hacer de cliente y probar todo sin conectar nada.
+
+### Facebook e Instagram con Zernio (sin la revisión de Meta)
+
+[Zernio](https://zernio.com) es una API que ya tiene aprobados los permisos de Meta: conectás ahí tu página
+de Facebook y tu Instagram, y te puede escribir **cualquier persona**, sin porfolio ni revisión.
+**Las 2 primeras cuentas conectadas son gratis** (Facebook + Instagram = 2) y los mensajes recibidos no se cobran.
+
+1. En zernio.com: **Accounts → Connect** → tu página de Facebook y tu Instagram.
+2. **Settings → API Keys** → creá una key (`sk_…`).
+3. En el panel: **Canales → Zernio** → pegá la key → **Guardar y conectar**. El panel crea solo el webhook
+   en Zernio (`APP_URL/webhooks/zernio/:id`, firmado con HMAC-SHA256). Necesita `APP_URL` con https.
+
+Los mensajes llegan a **Mensajes** con su red (Messenger / Instagram), se responden desde el panel y el chatbot
+funciona igual. Fuera de las 24 h, una respuesta escrita por una persona sale con la etiqueta `HUMAN_AGENT` (hasta 7 días).
 
 ### Conectar las plataformas
 

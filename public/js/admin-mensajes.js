@@ -10,7 +10,13 @@
   const hilo = $("#hilo");
   const campo = $("#campoMensaje");
 
-  const NOMBRES = { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", telegram: "Telegram" };
+  const NOMBRES = { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", telegram: "Telegram", zernio: "Zernio" };
+  // Las conversaciones que llegan por Zernio se muestran con su red real (Messenger / Instagram)
+  const ORIGENES = { facebook: "Messenger", instagram: "Instagram", whatsapp: "WhatsApp", telegram: "Telegram", tiktok: "TikTok" };
+  const ICONO_ORIGEN = { facebook: "facebook", instagram: "instagram", whatsapp: "whatsapp", telegram: "telegram", tiktok: "message-circle" };
+  const esZernio = (c) => c?.canal?.tipo === "zernio";
+  // Red de la conversación: la de origen si viene por Zernio, si no la del canal
+  const red = (c) => (esZernio(c) ? c.origen || "facebook" : c.canal?.tipo);
   const estado = { conversaciones: [], filtro: { canal: "", q: "", noLeidos: false }, abierta: null, mensajes: [], hayMas: false };
 
   // ── Utilidades ──────────────────────────────────────────
@@ -53,8 +59,9 @@
   function avatar(c) {
     const a = el("span", "avatar");
     a.append(el("span", "avatar__ini", iniciales(c.nombre)));
-    const b = el("span", `avatar__canal canal-bg--${c.canal?.tipo}`);
-    b.append(icono(c.canal?.tipo));
+    const r = red(c);
+    const b = el("span", `avatar__canal canal-bg--${r}`);
+    b.append(icono(ICONO_ORIGEN[r] || r));
     a.append(b);
     return a;
   }
@@ -62,7 +69,7 @@
   // ── Lista de conversaciones ─────────────────────────────
   const coincideFiltro = (c) => {
     const f = estado.filtro;
-    if (f.canal && c.canal?.tipo !== f.canal) return false;
+    if (f.canal && red(c) !== f.canal) return false;
     if (f.noLeidos && !c.no_leidos && c.id !== estado.abierta) return false;
     if (f.q) {
       const t = `${c.nombre} ${c.usuario || ""} ${c.telefono || ""} ${c.ultimo_mensaje || ""}`.toLowerCase();
@@ -203,7 +210,9 @@
   function pintarCabecera(c) {
     $("#chatAvatar").replaceWith(Object.assign(avatar(c), { id: "chatAvatar" }));
     $("#chatNombre").textContent = c.nombre;
-    const sub = [NOMBRES[c.canal?.tipo], c.usuario ? "@" + c.usuario : null, c.telefono].filter(Boolean).join(" · ");
+    const sub = [esZernio(c) ? `${ORIGENES[c.origen] || "Mensaje"} vía Zernio` : NOMBRES[c.canal?.tipo], c.usuario ? "@" + c.usuario : null, c.telefono]
+      .filter(Boolean)
+      .join(" · ");
     $("#chatSub").textContent = sub;
     const btnBot = $("#btnBot");
     btnBot.setAttribute("aria-pressed", String(c.bot_pausado));

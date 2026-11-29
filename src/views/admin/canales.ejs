@@ -4,6 +4,7 @@
      whatsapp: ['Creá una app en <b>developers.facebook.com</b> y agregá el producto <b>WhatsApp</b>.', 'En <b>Configuración de la API</b> copiá el <b>Phone Number ID</b>.', 'Generá un <b>token permanente</b> (Business Manager → Usuarios del sistema).', 'En <b>Configuración → Webhook</b> pegá la URL y el token de verificación de arriba y suscribite a <b>messages</b>.'],
      instagram: ['La cuenta de Instagram tiene que ser <b>profesional</b> y estar vinculada a tu página de Facebook.', 'En la misma app de Meta agregá <b>Instagram</b> (mensajería) y copiá el <b>ID de la cuenta</b>.', 'Usá el <b>token de la página</b> vinculada.', 'Suscribí el webhook de <b>instagram</b> al campo <b>messages</b>.'],
      facebook: ['En la app de Meta agregá <b>Messenger</b> y conectá tu página.', 'Copiá el <b>ID de la página</b> y generá su <b>token de acceso</b>.', 'Suscribí el webhook de <b>page</b> a <b>messages</b> y <b>messaging_postbacks</b>.'],
+     zernio: ['Creá una cuenta en <b>zernio.com</b> (las 2 primeras cuentas conectadas son gratis).', 'En Zernio: <b>Accounts → Connect</b> → conectá tu <b>página de Facebook</b> y tu <b>Instagram</b> (aceptás los permisos de Meta).', 'En Zernio: <b>Settings → API Keys</b> → creá una key (empieza con <b>sk_</b>) y pegala acá.', 'Tocá <b>Guardar y conectar</b>: el panel crea solo el webhook en Zernio. Te puede escribir cualquier persona, sin la revisión de Meta.'],
      telegram: ['Abrí Telegram y escribile a <b>@BotFather</b>.', 'Mandale <b>/newbot</b>, elegí nombre y usuario del bot.', 'Copiá el <b>token</b> que te da y pegalo acá. ¡Listo!'],
    };
 %>
@@ -43,7 +44,7 @@
   <% canales.forEach(c => { const con = conectores[c.tipo]; %>
     <section class="canal canal--<%= c.tipo %>" data-canal="<%= c.id %>" data-tipo="<%= c.tipo %>">
       <header class="canal__cab">
-        <span class="canal__logo canal__logo--<%= c.tipo %>"><%- icono(c.tipo) %></span>
+        <span class="canal__logo canal__logo--<%= c.tipo %>"><%- icono(c.tipo === 'zernio' ? 'zap' : c.tipo) %></span>
         <div class="canal__titulo">
           <h2><%= con.nombre %></h2>
           <span class="estado-canal estado-canal--<%= c.estado %>" data-estado><%= estados[c.estado] %></span>
@@ -68,6 +69,9 @@
             <small class="campo__ayuda"><%= f.ayuda %></small>
           </label>
         <% }) %>
+        <% if (c.tipo === 'zernio') { %>
+          <p class="canal__nota"><%- icono('clock') %><%= meta.https ? 'Recibe por webhook en ' + appUrl + '/webhooks/zernio/' + c.id : 'Necesita APP_URL con https (la web publicada) para recibir los mensajes.' %></p>
+        <% } %>
         <% if (c.tipo === 'telegram') { %>
           <p class="canal__nota"><%- icono('clock') %><%= meta.https ? 'Recibe por webhook en ' + appUrl + '/webhooks/telegram/' + c.id : 'Sin https: recibe por long polling (funciona también en tu compu).' %></p>
         <% } %>

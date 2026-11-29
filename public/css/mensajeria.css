@@ -412,3 +412,8 @@
 .probar-bot__form input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0.5rem 0.875rem; border: 1px solid #cbd5e1; border-radius: 9999px; font-size: 1rem; }
 .probar-bot__form input:focus { outline: none; border-color: var(--azul); }
 @media (min-width: 640px) { .probar-bot__form input { font-size: 0.875rem; } }
+
+
+/* Zernio (conector de Facebook e Instagram) */
+.canal__logo--zernio, .canal-bg--zernio { background: linear-gradient(135deg, #111827, #4338ca); }
+.canal--zernio { --c: #4338ca; }

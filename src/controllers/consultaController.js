@@ -1,7 +1,6 @@
 const { validationResult } = require("express-validator");
 const { whatsapp, nombre: concesionaria } = require("../helpers/concesionaria");
 const consultaService = require("../services/consultaService");
-const kommoService = require("../services/kommoService");
 
 module.exports = {
   // POST /consultas → formulario "Consultar con asesor"
@@ -16,8 +15,6 @@ module.exports = {
       const { nombre, telefono, mensaje, motivo, vehiculo_id } = req.body;
       await consultaService.crear({ nombre, telefono, mensaje, motivo, vehiculo_id });
       console.log(`📩 Nueva consulta: ${nombre} (${telefono}) · ${motivo}`);
-      // Lead en Kommo (si está activado en el panel). En segundo plano: no demora al cliente.
-      kommoService.crearLead({ nombre, telefono, motivo, mensaje }).catch(() => {});
 
       const texto = `Hola ${concesionaria}! Soy ${nombre}, quiero consultar con un asesor por: ${motivo}.${mensaje ? " " + mensaje : ""}`;
       res.json({ ok: true, whatsapp: whatsapp(texto) });

@@ -1,5 +1,5 @@
 <%- include('../partials/admin-inicio') %>
-<% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram' }; %>
+<% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', zernio: 'Zernio (Facebook / Instagram)' }; %>
 
 <div class="bandeja" id="bandeja" data-abrir="<%= abrir || '' %>">
   <%# ═════════ Lista de conversaciones ═════════ %>
@@ -70,7 +70,7 @@
 </div>
 
 <%# Plantillas de íconos para el JS %>
-<% ['whatsapp', 'instagram', 'facebook', 'telegram', 'bot', 'user', 'alert', 'check-circle', 'clock'].forEach(n => { %>
+<% ['whatsapp', 'instagram', 'facebook', 'telegram', 'bot', 'user', 'alert', 'check-circle', 'clock', 'message-circle', 'zap'].forEach(n => { %>
   <template id="ico-<%= n %>"><%- icono(n) %></template>
 <% }) %>
 

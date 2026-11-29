@@ -8,6 +8,7 @@ module.exports = (sequelize, DataTypes) => {
       externo_id: { type: DataTypes.STRING(120), allowNull: false },
       nombre: { type: DataTypes.STRING(120), allowNull: true },
       usuario: { type: DataTypes.STRING(80), allowNull: true },
+      origen: { type: DataTypes.STRING(20), allowNull: true }, // red real si llega por un conector (Zernio)
       telefono: { type: DataTypes.STRING(30), allowNull: true },
       no_leidos: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
       bot_pausado_hasta: { type: DataTypes.DATE, allowNull: true },

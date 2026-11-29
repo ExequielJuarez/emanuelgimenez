@@ -24,10 +24,6 @@
 
 <%- include('modal-asesor') %>
 
-<%# Botón de chat de Kommo: se arma con el id y el hash guardados en el panel (no con código pegado) %>
-<% if (locals.kommoBoton) { const kb = kommoBoton; %>
-<script>(function(a,m,o,c,r,m){a[m]={id:<%- JSON.stringify(String(kb.id)) %>,hash:<%- JSON.stringify(String(kb.hash)) %>,locale:"es",inline:false,setMeta:function(p){this.params=(this.params||[]).concat([p])}};a[o]=a[o]||function(){(a[o].q=a[o].q||[]).push(arguments)};var d=a.document,s=d.createElement('script');s.async=true;s.id=m+'_script';s.src=<%- JSON.stringify('https://' + kb.host + '/js/button.js') %>;d.head&&d.head.appendChild(s)}(window,0,'crmPlugin',0,0,'crm_plugin'));</script>
-<% } %>
 <script src="/js/base.js"></script>
 <% if (locals.script) { %><script src="/js/<%= script %>.js"></script><% } %>
 </body>

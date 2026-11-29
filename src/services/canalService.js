@@ -31,6 +31,7 @@ module.exports = {
     return (await db.Canal.findAll({ order: [["id", "ASC"]] })).map(aObjeto);
   },
 
+
   porId: (id) => db.Canal.findByPk(id),
 
   credenciales: (canal) => descifrar(canal.credenciales),
@@ -48,7 +49,8 @@ module.exports = {
     if (!canal) return null;
     const conector = conectores[canal.tipo];
     const anterior = descifrar(canal.credenciales);
-    const cred = {};
+    // Se conservan los datos internos (ej: el secreto del webhook de Zernio)
+    const cred = { ...anterior };
     for (const f of conector.campos) {
       const v = String(valores[f.clave] ?? "").trim();
       cred[f.clave] = !v || v.startsWith("••") ? anterior[f.clave] || "" : v;

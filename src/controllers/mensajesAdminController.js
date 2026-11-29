@@ -25,7 +25,7 @@ module.exports = {
   async conversaciones(req, res, next) {
     try {
       const lista = await mensajeria.conversaciones({
-        canal: ["whatsapp", "instagram", "facebook", "telegram"].includes(req.query.canal) ? req.query.canal : "",
+        canal: ["whatsapp", "instagram", "facebook", "telegram", "zernio"].includes(req.query.canal) ? req.query.canal : "",
         q: req.query.q || "",
         noLeidos: req.query.noLeidos === "1",
       });

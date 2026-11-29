@@ -6,7 +6,7 @@
 -- Cada plataforma conectada (una fila por cuenta)
 CREATE TABLE IF NOT EXISTS canal (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  tipo           ENUM('whatsapp', 'instagram', 'facebook', 'telegram') NOT NULL,
+  tipo           ENUM('whatsapp', 'instagram', 'facebook', 'telegram', 'zernio') NOT NULL,
   nombre         VARCHAR(80)  NOT NULL,
   activo         TINYINT(1)   NOT NULL DEFAULT 1,
   credenciales   TEXT NULL,                          -- JSON cifrado (tokens, ids)
@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS contacto (
   externo_id         VARCHAR(120) NOT NULL,          -- teléfono / PSID / IGSID / chat_id
   nombre             VARCHAR(120) NULL,
   usuario            VARCHAR(80)  NULL,              -- @usuario (Instagram / Telegram)
+  origen             VARCHAR(20)  NULL,              -- red real si llega por un conector (Zernio: facebook, instagram)
   telefono           VARCHAR(30)  NULL,
   no_leidos          INT UNSIGNED NOT NULL DEFAULT 0,
   bot_pausado_hasta  DATETIME NULL,                  -- el bot no responde hasta esta fecha
@@ -87,10 +88,3 @@ CREATE TABLE IF NOT EXISTS chatbot_regla (
   CONSTRAINT fk_regla_chatbot FOREIGN KEY (chatbot_id) REFERENCES chatbot (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Configuración general editable desde el panel (ej: integración con Kommo).
--- Los valores secretos se guardan cifrados.
-CREATE TABLE IF NOT EXISTS configuracion (
-  clave          VARCHAR(80) PRIMARY KEY,
-  valor          TEXT NULL,
-  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

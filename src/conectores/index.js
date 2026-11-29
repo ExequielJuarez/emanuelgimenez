@@ -5,4 +5,5 @@ module.exports = {
   instagram: require("./instagram"),
   facebook: require("./facebook"),
   telegram: require("./telegram"),
+  zernio: require("./zernio"), // Facebook e Instagram a través de Zernio
 };

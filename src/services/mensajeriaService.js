@@ -18,6 +18,7 @@ function aConversacion(c) {
     nombre: o.nombre || o.usuario || o.telefono || o.externo_id,
     usuario: o.usuario,
     telefono: o.telefono,
+    origen: o.origen || null, // red real si llega por un conector (Zernio: facebook / instagram)
     externo_id: o.externo_id,
     no_leidos: o.no_leidos,
     ultimo_mensaje: o.ultimo_mensaje,
@@ -43,19 +44,34 @@ module.exports = {
   aConversacion,
   noLeidosTotal,
 
-  // n = { canal, contacto: {externo_id, nombre, usuario, telefono}, mensaje: {externo_id, tipo, texto, media_url} }
+  // n = { canal, contacto: {externo_id, nombre, usuario, telefono, origen?},
+  //       mensaje: {externo_id, tipo, texto, media_url}, saliente? }
+  // saliente = true: respuesta hecha fuera del panel (ej: desde la app de Instagram); solo se registra.
   async recibir(n) {
     const { canal } = n;
     if (!canal || !n.contacto?.externo_id) return null;
+    const conector = conectores[canal.tipo];
 
-    const [contacto, esNuevo] = await db.Contacto.findOrCreate({
-      where: { canal_id: canal.id, externo_id: String(n.contacto.externo_id) },
-      defaults: { nombre: n.contacto.nombre, usuario: n.contacto.usuario, telefono: n.contacto.telefono },
-    });
+    const donde = { canal_id: canal.id, externo_id: String(n.contacto.externo_id) };
+    let contacto;
+    try {
+      [contacto] = await db.Contacto.findOrCreate({
+        where: donde,
+        defaults: { nombre: n.contacto.nombre, usuario: n.contacto.usuario, telefono: n.contacto.telefono, origen: n.contacto.origen || null },
+      });
+    } catch (e) {
+      // Dos avisos del mismo contacto al mismo tiempo: el otro ya lo creó
+      if (e.name !== "SequelizeUniqueConstraintError") throw e;
+      contacto = await db.Contacto.findOne({ where: donde });
+    }
+    // Conector (Zernio): se completa la red de origen y el @usuario si faltaban
+    const extra = {};
+    if (n.contacto.origen && n.contacto.origen !== contacto.origen) extra.origen = n.contacto.origen;
+    if (n.contacto.usuario && !contacto.usuario) extra.usuario = n.contacto.usuario;
+    if (Object.keys(extra).length) await contacto.update(extra);
 
     // Si la plataforma no mandó el nombre, se intenta pedir el perfil (Facebook / Instagram)
-    if (!contacto.nombre) {
-      const conector = conectores[canal.tipo];
+    if (!contacto.nombre && (n.contacto.nombre || conector.perfil)) {
       const datos = n.contacto.nombre ? { nombre: n.contacto.nombre } : await conector.perfil?.(canalService.credenciales(canal), contacto.externo_id).catch(() => null);
       if (datos?.nombre) await contacto.update({ nombre: datos.nombre, usuario: datos.usuario || contacto.usuario });
     }
@@ -64,13 +80,13 @@ module.exports = {
     try {
       mensaje = await db.Mensaje.create({
         contacto_id: contacto.id,
-        direccion: "entrante",
-        autor: "contacto",
+        direccion: n.saliente ? "saliente" : "entrante",
+        autor: n.saliente ? "agente" : "contacto",
         tipo: n.mensaje.tipo || "texto",
         texto: n.mensaje.texto || "",
         media_url: n.mensaje.media_url || null,
         externo_id: n.mensaje.externo_id || null,
-        estado: "recibido",
+        estado: n.saliente ? "enviado" : "recibido",
       });
     } catch (e) {
       // La plataforma reenvió un mensaje que ya teníamos: se ignora
@@ -81,13 +97,17 @@ module.exports = {
     await contacto.update({
       ultimo_mensaje: resumen(n.mensaje.texto),
       ultimo_mensaje_en: mensaje.creado_en,
-      no_leidos: contacto.no_leidos + 1,
+      // Una respuesta hecha fuera del panel no cuenta como no leído
+      no_leidos: n.saliente ? 0 : contacto.no_leidos + 1,
     });
     // La conversación va al panel con su canal (para el ícono y el aviso de modo demo)
     const conversacion = aConversacion({ ...contacto.get({ plain: true }), canal: canal.get({ plain: true }) });
     emitir("mensaje", { conversacion, mensaje: aMensaje(mensaje), noLeidos: await noLeidosTotal() });
 
-    // Chatbot
+    // Chatbot (no responde a mensajes propios)
+    if (n.saliente) return mensaje;
+    // Es nuevo si este es su primer mensaje guardado (aunque otro aviso haya creado el contacto)
+    const esNuevo = (await db.Mensaje.count({ where: { contacto_id: contacto.id } })) === 1;
     const pausado = contacto.bot_pausado_hasta && new Date(contacto.bot_pausado_hasta) > new Date();
     if (!pausado) {
       const r = await chatbotService.responder({ canal, contacto, texto: n.mensaje.texto, esNuevo });
@@ -108,7 +128,7 @@ module.exports = {
     const datos = { contacto_id: contacto.id, direccion: "saliente", autor, tipo: "texto", texto, usuario_id: usuarioId, estado: "simulado" };
     if (canal.activo && canal.estado !== "demo" && conector.campos.every((f) => cred[f.clave])) {
       try {
-        const r = await conector.enviar(cred, contacto, texto);
+        const r = await conector.enviar(cred, contacto, texto, { autor });
         Object.assign(datos, { estado: "enviado", externo_id: r.externo_id });
       } catch (e) {
         Object.assign(datos, { estado: "error", error: e.message.slice(0, 255) });
