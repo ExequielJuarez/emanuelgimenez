@@ -49,6 +49,7 @@ En el `.env` completá `APP_URL` (https pública), `META_VERIFY_TOKEN` (lo inven
 Para probar Meta en tu compu necesitás un túnel https (por ejemplo `ngrok http 3000`).
 
 Las tablas de mensajería se crean solas al arrancar si la base ya estaba instalada (no se borra nada).
+En ese caso el chatbot de ventas no viene cargado: se agrega con `npm run db:chatbot` (no toca nada más).
 
 ## Cómo correrla
 
