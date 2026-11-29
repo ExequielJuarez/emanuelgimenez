@@ -242,6 +242,9 @@ module.exports = {
   },
 
   async eliminar(id) {
+    // Si era una conversación de consultas de la web, las consultas se borran con ella
+    // (si no, seguirían apareciendo en el Resumen como "sin responder")
+    await db.Consulta.destroy({ where: { contacto_id: id } });
     const ok = (await db.Contacto.destroy({ where: { id } })) > 0;
     if (ok) emitir("eliminada", { id: Number(id), noLeidos: await noLeidosTotal() });
     return ok;

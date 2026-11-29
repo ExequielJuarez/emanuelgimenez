@@ -61,6 +61,12 @@ module.exports = async function actualizar() {
     );
   }
 
+  // Consultas cuya conversación ya se borró en Mensajes: se borran también
+  const [huerfanas] = await db.sequelize.query(
+    "DELETE c FROM consulta c LEFT JOIN contacto t ON t.id = c.contacto_id WHERE c.contacto_id IS NOT NULL AND t.id IS NULL"
+  );
+  if (huerfanas?.affectedRows) console.log(`   🧹 ${huerfanas.affectedRows} consulta(s) de conversaciones borradas`);
+
   // Las consultas que todavía no están en Mensajes se pasan (con su fecha; solo las "nuevas" quedan sin leer)
   const mensajeria = require("../../services/mensajeriaService");
   const pendientes = await db.Consulta.findAll({ where: { contacto_id: null }, order: [["creado_en", "ASC"], ["id", "ASC"]] });
