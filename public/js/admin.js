@@ -138,6 +138,12 @@
     });
     socket.on("leido", (d) => contadorMensajes(d.noLeidos));
     socket.on("eliminada", (d) => contadorMensajes(d.noLeidos));
+    // Empleado: le asignaron una conversación (en cualquier pantalla del panel)
+    socket.on("asignada", (d) => {
+      if (!d.nueva) return;
+      if (typeof d.noLeidos === "number") contadorMensajes(d.noLeidos);
+      toast(`📥 Te asignaron la conversación con ${d.conversacion.nombre}`);
+    });
   }
 
   window.ADM = { toast, pedir, confirmar, contadorConsultas, contadorMensajes, socket };

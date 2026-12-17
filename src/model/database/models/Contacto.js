@@ -12,6 +12,7 @@ module.exports = (sequelize, DataTypes) => {
       telefono: { type: DataTypes.STRING(30), allowNull: true },
       no_leidos: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
       bot_pausado_hasta: { type: DataTypes.DATE, allowNull: true },
+      asignado_a: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true }, // empleado que atiende la conversación
       ultimo_mensaje: { type: DataTypes.STRING(255), allowNull: true },
       ultimo_mensaje_en: { type: DataTypes.DATE, allowNull: true },
     },
@@ -19,6 +20,7 @@ module.exports = (sequelize, DataTypes) => {
   );
   Contacto.associate = (db) => {
     Contacto.belongsTo(db.Canal, { as: "canal", foreignKey: "canal_id" });
+    Contacto.belongsTo(db.Usuario, { as: "asignado", foreignKey: "asignado_a", constraints: false });
     Contacto.hasMany(db.Mensaje, { as: "mensajes", foreignKey: "contacto_id", onDelete: "CASCADE" });
   };
   return Contacto;

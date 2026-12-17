@@ -19,6 +19,8 @@ module.exports = (sequelize, DataTypes) => {
   );
   Mensaje.associate = (db) => {
     Mensaje.belongsTo(db.Contacto, { as: "contacto", foreignKey: "contacto_id" });
+    // Quién respondió desde el panel (para ver qué empleado contestó)
+    Mensaje.belongsTo(db.Usuario, { as: "agente", foreignKey: "usuario_id", constraints: false });
   };
   return Mensaje;
 };

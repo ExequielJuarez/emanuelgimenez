@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS contacto (
   telefono           VARCHAR(30)  NULL,
   no_leidos          INT UNSIGNED NOT NULL DEFAULT 0,
   bot_pausado_hasta  DATETIME NULL,                  -- el bot no responde hasta esta fecha
+  asignado_a         INT UNSIGNED NULL,              -- empleado que atiende la conversación
   ultimo_mensaje     VARCHAR(255) NULL,
   ultimo_mensaje_en  DATETIME NULL,
   creado_en          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

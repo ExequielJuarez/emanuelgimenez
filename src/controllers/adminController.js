@@ -1,6 +1,8 @@
 const { validationResult } = require("express-validator");
 const vehiculoService = require("../services/vehiculoService");
 const consultaService = require("../services/consultaService");
+const mensajeria = require("../services/mensajeriaService");
+const db = require("../model/database/models");
 
 // Si el formulario vuelve con errores, se borran las fotos que se acababan de subir
 const descartarSubidas = (archivos = []) =>
@@ -139,6 +141,13 @@ module.exports = {
   // PATCH /admin/consultas/:id → JSON { estado?, nota? }
   async actualizarConsulta(req, res, next) {
     try {
+      // Un empleado solo cambia consultas de conversaciones que tiene asignadas
+      if (res.locals.usuario?.rol === "empleado") {
+        const consulta = await db.Consulta.findByPk(Number(req.params.id), { attributes: ["contacto_id"] });
+        if (!consulta?.contacto_id || !(await mensajeria.puedeVer(res.locals.usuario, consulta.contacto_id))) {
+          return res.status(404).json({ ok: false, mensaje: "No se encontró la consulta" });
+        }
+      }
       const c = await consultaService.actualizar(Number(req.params.id), req.body);
       if (!c) return res.status(404).json({ ok: false, mensaje: "No se encontró la consulta" });
       res.json({ ok: true, estado: c.estado, nota: c.nota, nuevas: await consultaService.nuevas() });

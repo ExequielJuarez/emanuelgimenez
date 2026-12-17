@@ -83,6 +83,12 @@ npm run dev           # http://localhost:3000  ·  panel: http://localhost:3000/
 npm run celular       # muestra la IP para abrirla desde el celular (mismo Wi-Fi)
 ```
 
+**Equipo y asignación de chats** (`/admin/equipo`): el administrador crea **empleados** (nombre, usuario y clave) y en
+Mensajes asigna cada conversación con el selector **"Asignado a"** (filtro *Sin asignar* para ver las pendientes).
+El empleado entra con su usuario y solo ve **Mensajes** (las conversaciones que tiene asignadas, al instante) y
+**Mi cuenta**; responde desde las mismas cuentas de la concesionaria y cada respuesta queda firmada con su nombre.
+Si se borra un empleado, sus conversaciones quedan sin asignar.
+
 **Roles**: el **superadmin** es el único que ve **Clientes, Canales y Chatbots** (y el botón Simular).
 Se crea solo al arrancar con `SUPERADMIN_USUARIO` / `SUPERADMIN_CLAVE` del `.env` (la clave nunca va al código);
 al crearlo, el resto de los usuarios pasan a ser administradores comunes.

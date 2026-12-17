@@ -1,9 +1,11 @@
 <%- include('../partials/admin-inicio') %>
 <% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', zernio: 'Zernio (Facebook / Instagram)', web: 'Consultas web' };
    // Filtros por red real: lo que llega por Zernio se filtra como Instagram o Facebook
-   const filtrosRed = { instagram: 'Instagram', facebook: 'Facebook', web: 'Consultas web' }; %>
+   const filtrosRed = { instagram: 'Instagram', facebook: 'Facebook', web: 'Consultas web' };
+   // Empleado: ve solo sus conversaciones, no asigna ni borra
+   const esEmpleado = usuario.rol === 'empleado'; %>
 
-<div class="bandeja" id="bandeja" data-abrir="<%= abrir || '' %>" data-concesionaria="<%= concesionaria.nombre %>">
+<div class="bandeja" id="bandeja" data-abrir="<%= abrir || '' %>" data-concesionaria="<%= concesionaria.nombre %>" data-rol="<%= usuario.rol %>" data-usuario="<%= usuario.id %>">
   <%# ═════════ Lista de conversaciones ═════════ %>
   <aside class="bandeja__lista" aria-label="Conversaciones">
     <div class="bandeja__cab">
@@ -23,6 +25,7 @@
         <button type="button" class="pestana pestana--<%= tipo %>" data-filtro-canal="<%= tipo %>"><span class="punto-canal punto-canal--<%= tipo %>"></span><%= nombre %></button>
       <% }) %>
       <button type="button" class="pestana" id="filtroNoLeidos" aria-pressed="false">No leídos</button>
+      <% if (!esEmpleado) { %><button type="button" class="pestana" id="filtroSinAsignar" aria-pressed="false">Sin asignar</button><% } %>
     </div>
 
     <ul class="conversaciones" id="listaConv" aria-live="polite"></ul>
@@ -36,8 +39,13 @@
   <section class="bandeja__chat" id="chat" aria-label="Conversación">
     <div class="chat-vacio" id="chatVacio">
       <%- icono('message-circle') %>
-      <h2>Todos tus mensajes en un solo lugar</h2>
-      <p>WhatsApp, Instagram, Facebook y las consultas de la web llegan acá en tiempo real. Elegí una conversación para responder.</p>
+      <% if (esEmpleado) { %>
+        <h2>Tus conversaciones</h2>
+        <p>Acá aparecen los chats que te asignen. Respondés desde las cuentas de la concesionaria.</p>
+      <% } else { %>
+        <h2>Todos tus mensajes en un solo lugar</h2>
+        <p>Instagram, Facebook y las consultas de la web llegan acá en tiempo real. Elegí una conversación para responder o asignársela a alguien del equipo.</p>
+      <% } %>
       <% if (esSuperadmin) { %><a href="/admin/canales" class="btn btn--gris btn--chico"><%- icono('plug') %>Conectar canales</a><% } %>
     </div>
 
@@ -52,8 +60,20 @@
         <button type="button" class="bot-toggle" id="btnBot" aria-pressed="false" title="Activar o pausar el chatbot en esta conversación">
           <%- icono('bot') %><span id="btnBotTexto">Bot activo</span>
         </button>
-        <button type="button" class="icono-btn icono-btn--peligro" id="btnBorrarConv" aria-label="Eliminar conversación"><%- icono('trash') %></button>
+        <% if (!esEmpleado) { %><button type="button" class="icono-btn icono-btn--peligro" id="btnBorrarConv" aria-label="Eliminar conversación"><%- icono('trash') %></button><% } %>
       </header>
+
+      <%# Asignar la conversación a alguien del equipo (solo administradores) %>
+      <% if (!esEmpleado) { %>
+        <div class="chat__asignar">
+          <label for="asignarA"><%- icono('users') %><span>Asignado a</span></label>
+          <select id="asignarA">
+            <option value="">Sin asignar</option>
+            <% equipo.forEach(u => { %><option value="<%= u.id %>"><%= u.nombre %><%= u.rol === 'admin' ? ' (admin)' : '' %></option><% }) %>
+          </select>
+          <% if (!equipo.some(u => u.rol === 'empleado')) { %><a href="/admin/equipo" class="chat__asignar-link">Crear empleados</a><% } %>
+        </div>
+      <% } %>
 
       <div class="chat__hilo" id="hilo" aria-live="polite">
         <button type="button" class="chat__mas" id="btnAnteriores" hidden>Cargar mensajes anteriores</button>

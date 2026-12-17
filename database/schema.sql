@@ -25,7 +25,7 @@ CREATE TABLE usuario (
   nombre         VARCHAR(80)  NOT NULL,
   email          VARCHAR(120) NOT NULL UNIQUE,
   clave          VARCHAR(100) NOT NULL,              -- hash bcrypt
-  rol            ENUM('admin', 'superadmin') NOT NULL DEFAULT 'admin',
+  rol            ENUM('admin', 'superadmin', 'empleado') NOT NULL DEFAULT 'admin',
   ultimo_acceso  DATETIME NULL,
   creado_en      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP

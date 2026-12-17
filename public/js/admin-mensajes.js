@@ -27,7 +27,10 @@
   const soloTel = (tel) => String(tel || "").replace(/[^\d+]/g, "");
   const ESTADOS_CONSULTA = { nueva: "Nueva", contactado: "Contactado", cerrada: "Cerrada" };
   const canalInicial = new URLSearchParams(location.search).get("canal") || "";
-  const estado = { conversaciones: [], filtro: { canal: canalInicial, q: "", noLeidos: false }, abierta: null, mensajes: [], hayMas: false };
+  // Empleado: solo ve sus conversaciones; no asigna ni borra
+  const esEmpleado = bandeja.dataset.rol === "empleado";
+  const estado = { conversaciones: [], filtro: { canal: canalInicial, q: "", noLeidos: false, sinAsignar: false }, abierta: null, mensajes: [], hayMas: false };
+  const primerNombre = (n) => String(n || "").trim().split(/\s+/)[0];
 
   // ── Utilidades ──────────────────────────────────────────
   const icono = (n) => $(`#ico-${n}`)?.content.firstElementChild.cloneNode(true) || document.createElement("span");
@@ -81,6 +84,7 @@
     const f = estado.filtro;
     if (f.canal && red(c) !== f.canal) return false;
     if (f.noLeidos && !c.no_leidos && c.id !== estado.abierta) return false;
+    if (f.sinAsignar && c.asignado && c.id !== estado.abierta) return false;
     if (f.q) {
       const t = `${c.nombre} ${c.usuario || ""} ${c.telefono || ""} ${c.ultimo_mensaje || ""}`.toLowerCase();
       if (!t.includes(f.q.toLowerCase())) return false;
@@ -103,6 +107,13 @@
     // Vista previa sin los * de negrita
     const ultimo = el("span", "conv__ultimo", String(c.ultimo_mensaje || "").replace(/\*/g, ""));
     fila2.append(ultimo);
+    // Administradores: quién atiende la conversación
+    if (!esEmpleado && c.asignado) {
+      const a = el("span", "conv__asignado");
+      a.title = `Asignada a ${c.asignado.nombre}`;
+      a.append(icono("user"), document.createTextNode(primerNombre(c.asignado.nombre)));
+      fila2.append(a);
+    }
     if (c.bot_pausado) {
       const p = el("span", "conv__pausa");
       p.title = "Bot pausado";
@@ -121,7 +132,11 @@
     const visibles = estado.conversaciones.filter(coincideFiltro);
     listaEl.replaceChildren(...visibles.map(itemConversacion));
     $("#listaVacia").hidden = visibles.length > 0;
-    $("#listaVaciaTexto").textContent = estado.conversaciones.length ? "No hay conversaciones con ese filtro." : "Todavía no llegaron mensajes. Probá con «Simular».";
+    $("#listaVaciaTexto").textContent = estado.conversaciones.length
+      ? "No hay conversaciones con ese filtro."
+      : esEmpleado
+        ? "Todavía no te asignaron conversaciones."
+        : "Todavía no llegaron mensajes.";
   }
 
   async function cargarLista() {
@@ -158,6 +173,12 @@
     estado.filtro.noLeidos = !estado.filtro.noLeidos;
     e.currentTarget.classList.toggle("activo", estado.filtro.noLeidos);
     e.currentTarget.setAttribute("aria-pressed", String(estado.filtro.noLeidos));
+    pintarLista();
+  });
+  $("#filtroSinAsignar")?.addEventListener("click", (e) => {
+    estado.filtro.sinAsignar = !estado.filtro.sinAsignar;
+    e.currentTarget.classList.toggle("activo", estado.filtro.sinAsignar);
+    e.currentTarget.setAttribute("aria-pressed", String(estado.filtro.sinAsignar));
     pintarLista();
   });
 
@@ -228,6 +249,11 @@
     if (m.autor === "bot") {
       const etq = el("span", "msj__autor");
       etq.append(icono("bot"), document.createTextNode("Bot"));
+      b.append(etq);
+    } else if (m.autor === "agente" && m.agente) {
+      // Quién del equipo respondió
+      const etq = el("span", "msj__autor msj__autor--agente");
+      etq.append(icono("user"), document.createTextNode(m.agente));
       b.append(etq);
     }
     if (m.media_url && m.tipo === "imagen") {
@@ -300,7 +326,22 @@
       $("#webLlamar").href = `tel:${soloTel(c.telefono)}`;
       $("#webTelefono").textContent = c.telefono || "Llamar";
     }
+    const asignar = $("#asignarA");
+    if (asignar) asignar.value = c.asignado ? String(c.asignado.id) : "";
   }
+
+  // ── Asignar a alguien del equipo (administradores) ──────
+  $("#asignarA")?.addEventListener("change", async (e) => {
+    const id = estado.abierta;
+    const r = await pedir(`/admin/api/conversaciones/${id}/asignar`, { metodo: "PATCH", datos: { usuario_id: e.target.value || null } });
+    if (!r.ok) {
+      const c = estado.conversaciones.find((x) => x.id === id);
+      e.target.value = c?.asignado ? String(c.asignado.id) : "";
+      return toast(r.mensaje || "No se pudo asignar", "error");
+    }
+    actualizarConversacion(r.conversacion, { subir: false });
+    toast(r.conversacion.asignado ? `Asignada a ${r.conversacion.asignado.nombre}` : "Quedó sin asignar");
+  });
 
   // Al escribirle por WhatsApp, las consultas nuevas de esa conversación pasan a "Contactado"
   $("#webWhatsapp").addEventListener("click", () => {
@@ -411,7 +452,7 @@
     toast(r.bot_pausado ? "Bot pausado en esta conversación" : "Bot activado en esta conversación");
   });
 
-  $("#btnBorrarConv").addEventListener("click", async () => {
+  $("#btnBorrarConv")?.addEventListener("click", async () => {
     const c = estado.conversaciones.find((x) => x.id === estado.abierta);
     if (!(await confirmar(`Se va a borrar la conversación con ${c?.nombre || "este contacto"} y todos sus mensajes.`))) return;
     const r = await pedir(`/admin/api/conversaciones/${estado.abierta}`, { metodo: "DELETE" });
@@ -462,9 +503,21 @@
       if (c.id === estado.abierta) pintarCabecera(c);
     });
     socket.on("eliminada", (d) => {
+      const tenia = estado.conversaciones.some((x) => x.id === d.id);
       estado.conversaciones = estado.conversaciones.filter((x) => x.id !== d.id);
-      if (estado.abierta === d.id) cerrarChat();
+      if (estado.abierta === d.id) {
+        cerrarChat();
+        if (esEmpleado && tenia) toast("Esa conversación se le pasó a otra persona del equipo");
+      }
       pintarLista();
+    });
+    // Se asignó (o se reasignó) una conversación
+    socket.on("asignada", (d) => {
+      const c = d.conversacion;
+      if (!c) return;
+      // Empleado: le llega una conversación nueva para atender
+      actualizarConversacion(c, { subir: !!d.nueva });
+      if (c.id === estado.abierta) pintarCabecera(c);
     });
     // Si se cortó la conexión y volvió, se recarga todo por si llegó algo
     socket.io.on("reconnect", () => {

@@ -439,3 +439,20 @@
 .chat__web > span { display: inline-flex; align-items: center; gap: 0.375rem; }
 .chat__web > span .icono { width: 1rem; height: 1rem; color: var(--naranja); flex-shrink: 0; }
 .chat__web-botones { display: flex; gap: 0.5rem; }
+
+/* ═════════ ASIGNAR CONVERSACIONES AL EQUIPO ═════════ */
+/* En la lista: a quién está asignada */
+.conv__asignado { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.2rem; max-width: 6.5rem; padding: 0.05rem 0.4rem; border-radius: 9999px; background: #eef2ff; color: var(--azul); font-size: 0.6875rem; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.conv__asignado .icono { width: 0.75rem; height: 0.75rem; flex-shrink: 0; }
+
+/* Barra "Asignado a" debajo de la cabecera del chat */
+.chat__asignar { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.875rem; background: #f8fafc; border-bottom: 1px solid var(--borde); font-size: 0.8125rem; }
+.chat__asignar label { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--texto-apagado); font-weight: 600; white-space: nowrap; }
+.chat__asignar label .icono { width: 1rem; height: 1rem; color: var(--azul); }
+.chat__asignar select { min-width: 0; max-width: 16rem; flex: 1; min-height: 2.25rem; padding: 0 0.625rem; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--blanco); color: var(--texto); font-size: 1rem; font-weight: 600; }
+.chat__asignar select:focus { outline: none; border-color: var(--azul); }
+.chat__asignar-link { margin-left: auto; font-size: 0.75rem; font-weight: 700; color: var(--azul); text-decoration: underline; white-space: nowrap; }
+@media (min-width: 640px) { .chat__asignar select { font-size: 0.8125rem; } }
+
+/* En el chat: qué persona del equipo respondió */
+.msj__autor--agente { color: var(--azul); }

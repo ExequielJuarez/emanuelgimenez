@@ -1,0 +1,67 @@
+<%- include('../partials/admin-inicio') %>
+<% const ROLES = { admin: 'Administrador', empleado: 'Empleado' };
+   const fecha = (d) => d ? new Date(d).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Nunca'; %>
+
+<div class="adm-cab">
+  <div>
+    <h1>Equipo</h1>
+    <p>Creá empleados y asignales conversaciones desde Mensajes. Todos responden desde las mismas cuentas de la concesionaria.</p>
+  </div>
+</div>
+
+<div class="adm-grilla-2">
+  <section class="panel">
+    <div class="panel__cab"><h2>Personas del equipo</h2></div>
+    <ul class="equipo">
+      <% equipo.forEach(u => { %>
+        <li class="miembro">
+          <span class="miembro__inicial miembro__inicial--<%= u.rol %>"><%= u.nombre.charAt(0).toUpperCase() %></span>
+          <div class="miembro__datos">
+            <strong><%= u.nombre %><% if (u.id === usuario.id) { %> <em>(vos)</em><% } %></strong>
+            <span>Usuario: <code><%= u.email %></code> &bull; <span class="miembro__rol miembro__rol--<%= u.rol %>"><%= ROLES[u.rol] %></span></span>
+            <span><%= u.conversaciones %> conversación<%= u.conversaciones === 1 ? '' : 'es' %> asignada<%= u.conversaciones === 1 ? '' : 's' %> &bull; Último ingreso: <%= fecha(u.ultimo_acceso) %></span>
+          </div>
+          <% if (u.rol === 'empleado') { %>
+            <div class="miembro__acciones">
+              <details class="miembro__clave">
+                <summary class="btn btn--gris btn--chico"><%- icono('lock') %>Clave</summary>
+                <form action="/admin/equipo/<%= u.id %>/clave" method="POST" class="miembro__form" autocomplete="off">
+                  <label class="campo">
+                    <span class="sr-only">Clave nueva para <%= u.nombre %></span>
+                    <input type="text" name="clave" minlength="8" required placeholder="Clave nueva (mín. 8)" autocomplete="new-password">
+                  </label>
+                  <button type="submit" class="btn btn--naranja btn--chico">Guardar</button>
+                </form>
+              </details>
+              <form action="/admin/equipo/<%= u.id %>?_method=DELETE" method="POST" data-confirmar="Se va a borrar a <%= u.nombre %>. Sus conversaciones quedan sin asignar (no se borra ningún mensaje).">
+                <button type="submit" class="icono-btn icono-btn--peligro" aria-label="Borrar a <%= u.nombre %>"><%- icono('trash') %></button>
+              </form>
+            </div>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel__titulo">Agregar empleado</h2>
+    <p class="panel__ayuda">Un empleado solo ve <strong>Mensajes</strong> (las conversaciones que le asignes) y <strong>Mi cuenta</strong>.</p>
+    <form action="/admin/equipo" method="POST" class="campos campos--uno" autocomplete="off" style="margin-top:.75rem">
+      <label class="campo">
+        <span>Nombre *</span>
+        <input type="text" name="nombre" required maxlength="80" placeholder="Ej: Juan Pérez" autocomplete="off">
+      </label>
+      <label class="campo">
+        <span>Usuario para entrar * <em>(sin espacios)</em></span>
+        <input type="text" name="usuario" required minlength="3" maxlength="40" pattern="[A-Za-z0-9._-]{3,40}" placeholder="Ej: juan" autocapitalize="none" autocomplete="off">
+      </label>
+      <label class="campo">
+        <span>Clave * <em>(mínimo 8 caracteres)</em></span>
+        <input type="text" name="clave" required minlength="8" placeholder="Pasásela al empleado" autocomplete="new-password">
+      </label>
+      <button type="submit" class="btn btn--naranja"><%- icono('plus') %>Crear empleado</button>
+    </form>
+  </section>
+</div>
+
+<%- include('../partials/admin-fin') %>

@@ -3,6 +3,7 @@ const router = express.Router();
 
 const soloAdmin = require("../middlewares/soloAdmin");
 const soloSuperadmin = require("../middlewares/soloSuperadmin");
+const soloEmpleadoPermitido = require("../middlewares/soloEmpleadoPermitido");
 const soloInvitados = require("../middlewares/soloInvitados");
 const limiteLogin = require("../middlewares/limiteLogin");
 const subirImagenes = require("../middlewares/subirImagenes");
@@ -15,6 +16,7 @@ const mensajeria = require("../services/mensajeriaService");
 const mensajes = require("../controllers/mensajesAdminController");
 const canales = require("../controllers/canalesAdminController");
 const chatbots = require("../controllers/chatbotsAdminController");
+const equipo = require("../controllers/equipoAdminController");
 
 // El panel no se indexa en buscadores ni se guarda en caché
 router.use((req, res, next) => {
@@ -31,11 +33,15 @@ router.post("/logout", auth.salir);
 // Todo lo de abajo requiere haber iniciado sesión
 router.use(soloAdmin);
 
-// Consultas y mensajes sin leer (números en el menú)
+// Empleados: solo Mensajes (sus conversaciones), cambiar el estado de una consulta desde el chat y Mi cuenta
+router.use(soloEmpleadoPermitido);
+
+// Consultas y mensajes sin leer (números en el menú; un empleado ve solo los suyos)
 router.use(async (req, res, next) => {
   try {
-    res.locals.consultasNuevas = await consultaService.nuevas();
-    res.locals.mensajesNoLeidos = await mensajeria.noLeidosTotal();
+    const empleado = res.locals.usuario.rol === "empleado";
+    res.locals.consultasNuevas = empleado ? 0 : await consultaService.nuevas();
+    res.locals.mensajesNoLeidos = await mensajeria.noLeidosTotal(empleado ? res.locals.usuario.id : null);
     next();
   } catch (error) {
     next(error);
@@ -74,6 +80,7 @@ router.get("/api/conversaciones/:id/mensajes", mensajes.mensajes);
 router.post("/api/conversaciones/:id/mensajes", mensajes.enviar);
 router.post("/api/conversaciones/:id/leido", mensajes.leido);
 router.patch("/api/conversaciones/:id/bot", mensajes.bot);
+router.patch("/api/conversaciones/:id/asignar", mensajes.asignar);
 router.delete("/api/conversaciones/:id", mensajes.eliminar);
 router.post("/api/simular", soloSuperadmin, mensajes.simular);
 
@@ -96,6 +103,12 @@ router.put("/chatbots/:id", chatbots.guardar);
 router.patch("/chatbots/:id/activo", chatbots.alternar);
 router.delete("/chatbots/:id", chatbots.eliminar);
 router.post("/api/chatbots/:id/probar", chatbots.probar);
+
+// ── Equipo: empleados a los que se les asignan conversaciones ──
+router.get("/equipo", equipo.ver);
+router.post("/equipo", equipo.crear);
+router.post("/equipo/:id/clave", equipo.clave);
+router.delete("/equipo/:id", equipo.eliminar);
 
 // ── Mi cuenta ──────────────────────────────────────────────
 router.get("/cuenta", admin.cuenta);

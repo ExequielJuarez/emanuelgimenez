@@ -6,7 +6,7 @@ const db = require("../model/database/models");
 const conectores = require("../conectores");
 const canalService = require("./canalService");
 const chatbotService = require("./chatbotService");
-const { emitir } = require("../tiempoReal");
+const { emitir, salaEmpleado } = require("../tiempoReal");
 
 const resumen = (t) => String(t || "").replace(/\s+/g, " ").trim().slice(0, 250);
 
@@ -26,12 +26,16 @@ function aConversacion(c) {
     bot_pausado: !!(o.bot_pausado_hasta && new Date(o.bot_pausado_hasta) > new Date()),
     bot_pausado_hasta: o.bot_pausado_hasta,
     canal: o.canal ? { id: o.canal.id, tipo: o.canal.tipo, nombre: o.canal.nombre, estado: o.canal.estado } : null,
+    // Empleado que atiende la conversación (null = sin asignar)
+    asignado: o.asignado_a ? { id: o.asignado_a, nombre: o.asignado?.nombre || "" } : null,
   };
 }
 
 const aMensaje = (registro) => {
   const o = registro.get ? registro.get({ plain: true }) : registro;
   const m = { id: Number(o.id), contacto_id: o.contacto_id, direccion: o.direccion, autor: o.autor, tipo: o.tipo, texto: o.texto, media_url: o.media_url, estado: o.estado, error: o.error, creado_en: o.creado_en };
+  // Quién respondió desde el panel
+  if (o.autor === "agente" && o.agente?.nombre) m.agente = o.agente.nombre;
   // Consulta de la web: el id viene en externo_id ("consulta:12")
   if (o.tipo === "consulta") m.consulta_id = Number(String(o.externo_id || "").split(":")[1]) || null;
   return m;
@@ -58,15 +62,68 @@ async function conConsultas(mensajes) {
   return mensajes;
 }
 
-const conCanal = { include: [{ model: db.Canal, as: "canal", attributes: ["id", "tipo", "nombre", "estado"] }] };
+const conCanal = {
+  include: [
+    { model: db.Canal, as: "canal", attributes: ["id", "tipo", "nombre", "estado"] },
+    { model: db.Usuario, as: "asignado", attributes: ["id", "nombre"] },
+  ],
+};
+const conAgente = { include: [{ model: db.Usuario, as: "agente", attributes: ["nombre"] }] };
 
-async function noLeidosTotal() {
-  return (await db.Contacto.sum("no_leidos")) || 0;
+// No leídos: de todo (administradores) o solo de las conversaciones de un empleado
+async function noLeidosTotal(empleadoId = null) {
+  return (await db.Contacto.sum("no_leidos", empleadoId ? { where: { asignado_a: empleadoId } } : {})) || 0;
+}
+
+// Avisa en tiempo real a los administradores y, si la conversación está asignada,
+// también a ese empleado (cada uno con su propio contador de no leídos)
+async function avisar(evento, datos, asignadoA) {
+  emitir(evento, { ...datos, noLeidos: await noLeidosTotal() });
+  if (asignadoA) emitir(evento, { ...datos, noLeidos: await noLeidosTotal(asignadoA) }, salaEmpleado(asignadoA));
 }
 
 module.exports = {
   aConversacion,
   noLeidosTotal,
+
+  // ¿Este usuario puede ver la conversación? Los administradores ven todas; un empleado, solo las suyas
+  async puedeVer(usuario, contactoId) {
+    if (usuario?.rol !== "empleado") return true;
+    return (await db.Contacto.count({ where: { id: contactoId, asignado_a: usuario.id } })) > 0;
+  },
+
+  // Personas a las que se les puede asignar una conversación (empleados y administradores)
+  async equipo() {
+    const lista = await db.Usuario.findAll({
+      where: { rol: ["empleado", "admin"] },
+      attributes: ["id", "nombre", "rol"],
+      order: [["rol", "DESC"], ["nombre", "ASC"]],
+    });
+    return lista.map((u) => u.get({ plain: true }));
+  },
+
+  // Asigna la conversación a un empleado (o la deja sin asignar con null)
+  async asignar(contactoId, usuarioId) {
+    const contacto = await db.Contacto.findByPk(contactoId);
+    if (!contacto) throw new Error("No se encontró la conversación");
+    const nuevo = Number(usuarioId) || null;
+    if (nuevo && !(await db.Usuario.count({ where: { id: nuevo, rol: ["empleado", "admin"] } }))) {
+      throw new Error("Esa persona no está en el equipo");
+    }
+    const anterior = contacto.asignado_a;
+    await contacto.update({ asignado_a: nuevo });
+    const conversacion = await this.conversacion(contacto.id);
+
+    emitir("asignada", { conversacion });
+    // El empleado que la tenía deja de verla; el nuevo la recibe al instante
+    if (anterior && anterior !== nuevo) {
+      emitir("eliminada", { id: contacto.id, noLeidos: await noLeidosTotal(anterior) }, salaEmpleado(anterior));
+    }
+    if (nuevo && nuevo !== anterior) {
+      emitir("asignada", { conversacion, nueva: true, noLeidos: await noLeidosTotal(nuevo) }, salaEmpleado(nuevo));
+    }
+    return conversacion;
+  },
 
   // n = { canal, contacto: {externo_id, nombre, usuario, telefono, origen?},
   //       mensaje: {externo_id, tipo, texto, media_url}, saliente? }
@@ -129,10 +186,10 @@ module.exports = {
       // Una respuesta hecha fuera del panel no cuenta como no leído
       no_leidos: n.saliente ? 0 : contacto.no_leidos + (n.leido ? 0 : 1),
     });
-    // La conversación va al panel con su canal (para el ícono y el aviso de modo demo)
-    const conversacion = aConversacion({ ...contacto.get({ plain: true }), canal: canal.get({ plain: true }) });
+    // La conversación va al panel con su canal (ícono, aviso de modo demo) y a quién está asignada
+    const conversacion = await this.conversacion(contacto.id);
     const [datos] = await conConsultas([aMensaje(mensaje)]);
-    emitir("mensaje", { conversacion, mensaje: datos, noLeidos: await noLeidosTotal() });
+    await avisar("mensaje", { conversacion, mensaje: datos }, contacto.asignado_a);
 
     // Chatbot: no responde a mensajes propios ni a las consultas de la web (no hay cómo contestar ahí)
     if (n.saliente || canal.tipo === "web") return mensaje;
@@ -176,19 +233,24 @@ module.exports = {
       if (minutos) await this.pausarBot(contacto.id, minutos, { avisar: false });
     }
     await contacto.reload(conCanal);
-    emitir("mensaje", { conversacion: aConversacion(contacto), mensaje: aMensaje(mensaje), noLeidos: await noLeidosTotal() });
+    await mensaje.reload(conAgente);
+    await avisar("mensaje", { conversacion: aConversacion(contacto), mensaje: aMensaje(mensaje) }, contacto.asignado_a);
     return aMensaje(mensaje);
   },
 
-  // Lista de conversaciones (más recientes primero)
-  async conversaciones({ canal = "", q = "", noLeidos = false } = {}) {
+  // Lista de conversaciones (más recientes primero). empleadoId: solo las asignadas a ese empleado
+  async conversaciones({ canal = "", q = "", noLeidos = false, empleadoId = null } = {}) {
     const where = {};
+    if (empleadoId) where.asignado_a = empleadoId;
     const texto = String(q).trim().slice(0, 60);
     if (texto) where[Op.or] = ["nombre", "usuario", "telefono", "externo_id", "ultimo_mensaje"].map((c) => ({ [c]: { [Op.like]: `%${texto}%` } }));
     if (noLeidos) where.no_leidos = { [Op.gt]: 0 };
     const lista = await db.Contacto.findAll({
       where,
-      include: [{ model: db.Canal, as: "canal", attributes: ["id", "tipo", "nombre", "estado"], ...(canal ? { where: { tipo: canal } } : {}) }],
+      include: [
+        { model: db.Canal, as: "canal", attributes: ["id", "tipo", "nombre", "estado"], ...(canal ? { where: { tipo: canal } } : {}) },
+        { model: db.Usuario, as: "asignado", attributes: ["id", "nombre"] },
+      ],
       order: [["ultimo_mensaje_en", "DESC"], ["id", "DESC"]],
       limit: 200,
     });
@@ -204,7 +266,7 @@ module.exports = {
   async mensajes(contactoId, { antes = null } = {}) {
     const where = { contacto_id: contactoId };
     if (antes) where.id = { [Op.lt]: antes };
-    const lista = await db.Mensaje.findAll({ where, order: [["id", "DESC"]], limit: 60 });
+    const lista = await db.Mensaje.findAll({ where, order: [["id", "DESC"]], limit: 60, ...conAgente });
     return conConsultas(lista.reverse().map(aMensaje));
   },
 
@@ -227,26 +289,41 @@ module.exports = {
     return mensaje;
   },
 
-  async marcarLeido(id) {
+  // Devuelve los no leídos de quien la marcó (todo, o solo lo suyo si es empleado)
+  async marcarLeido(id, usuario = null) {
+    const contacto = await db.Contacto.findByPk(id, { attributes: ["id", "asignado_a"] });
     await db.Contacto.update({ no_leidos: 0 }, { where: { id } });
-    const total = await noLeidosTotal();
-    emitir("leido", { id: Number(id), noLeidos: total });
-    return total;
+    await avisar("leido", { id: Number(id) }, contacto?.asignado_a);
+    return noLeidosTotal(usuario?.rol === "empleado" ? usuario.id : null);
   },
 
-  async pausarBot(id, minutos, { avisar = true } = {}) {
+  async pausarBot(id, minutos, { avisar: conAviso = true } = {}) {
     const hasta = minutos ? new Date(Date.now() + minutos * 60000) : null;
     await db.Contacto.update({ bot_pausado_hasta: hasta }, { where: { id } });
-    if (avisar) emitir("bot", { id: Number(id), bot_pausado: !!hasta, bot_pausado_hasta: hasta });
+    if (conAviso) {
+      const contacto = await db.Contacto.findByPk(id, { attributes: ["asignado_a"] });
+      await avisar("bot", { id: Number(id), bot_pausado: !!hasta, bot_pausado_hasta: hasta }, contacto?.asignado_a);
+    }
     return hasta;
   },
 
   async eliminar(id) {
+    const contacto = await db.Contacto.findByPk(id, { attributes: ["id", "asignado_a"] });
+    if (!contacto) return false;
     // Si era una conversación de consultas de la web, las consultas se borran con ella
     // (si no, seguirían apareciendo en el Resumen como "sin responder")
     await db.Consulta.destroy({ where: { contacto_id: id } });
-    const ok = (await db.Contacto.destroy({ where: { id } })) > 0;
-    if (ok) emitir("eliminada", { id: Number(id), noLeidos: await noLeidosTotal() });
-    return ok;
+    await contacto.destroy();
+    await avisar("eliminada", { id: Number(id) }, contacto.asignado_a);
+    return true;
+  },
+
+  // Al borrar un empleado, sus conversaciones vuelven a quedar sin asignar
+  async liberarDe(usuarioId) {
+    const ids = (await db.Contacto.findAll({ where: { asignado_a: usuarioId }, attributes: ["id"] })).map((c) => c.id);
+    if (!ids.length) return 0;
+    await db.Contacto.update({ asignado_a: null }, { where: { id: ids } });
+    for (const id of ids) emitir("asignada", { conversacion: await this.conversacion(id) });
+    return ids.length;
   },
 };

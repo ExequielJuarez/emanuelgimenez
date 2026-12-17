@@ -32,6 +32,11 @@ module.exports = async function actualizar() {
   await db.sequelize.query(
     "ALTER TABLE canal MODIFY tipo ENUM('whatsapp', 'instagram', 'facebook', 'telegram', 'zernio', 'web') NOT NULL"
   );
+  // Rol "empleado" y conversaciones asignadas a un empleado
+  await db.sequelize.query("ALTER TABLE usuario MODIFY rol ENUM('admin', 'superadmin', 'empleado') NOT NULL DEFAULT 'admin'");
+  if (!(await existeColumna("contacto", "asignado_a"))) {
+    await db.sequelize.query("ALTER TABLE contacto ADD COLUMN asignado_a INT UNSIGNED NULL AFTER bot_pausado_hasta, ADD INDEX idx_contacto_asignado (asignado_a)");
+  }
   if (!(await existeColumna("contacto", "origen"))) {
     await db.sequelize.query("ALTER TABLE contacto ADD COLUMN origen VARCHAR(20) NULL AFTER usuario");
   }

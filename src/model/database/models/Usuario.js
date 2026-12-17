@@ -7,7 +7,7 @@ module.exports = (sequelize, DataTypes) => {
       nombre: { type: DataTypes.STRING(80), allowNull: false },
       email: { type: DataTypes.STRING(120), allowNull: false, unique: true },
       clave: { type: DataTypes.STRING(100), allowNull: false },
-      rol: { type: DataTypes.ENUM("admin", "superadmin"), allowNull: false, defaultValue: "admin" },
+      rol: { type: DataTypes.ENUM("admin", "superadmin", "empleado"), allowNull: false, defaultValue: "admin" },
       ultimo_acceso: { type: DataTypes.DATE, allowNull: true },
     },
     { tableName: "usuario" }
