@@ -32,9 +32,14 @@ const REDES = ["facebook", "instagram", "whatsapp"];
 const NOMBRE_RED = { facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp" };
 
 // Cuentas de Facebook, Instagram y WhatsApp conectadas en Zernio
-async function cuentas(apiKey) {
-  const r = await api(apiKey, "accounts?limit=100");
-  return (r.accounts || [])
+// Todas las cuentas que ve la API key (solo las del workspace de Zernio donde se creó la key)
+async function todas(apiKey) {
+  const r = await api(apiKey, "accounts?limit=100&excludeHidden=true");
+  return r.accounts || [];
+}
+
+async function cuentas(apiKey, lista = null) {
+  return (lista || (await todas(apiKey)))
     .filter((c) => REDES.includes(String(c.platform).toLowerCase()))
     .filter((c) => c.isActive !== false && String(c.status || "connected") !== "disconnected")
     .map((c) => ({
@@ -111,8 +116,17 @@ module.exports = {
   firmaValida,
 
   async probar(cred) {
-    const lista = await cuentas(cred.apiKey);
-    if (!lista.length) throw new Error("La API key funciona, pero no hay Facebook, Instagram ni WhatsApp conectados en Zernio (Accounts → Connect)");
+    const todasLasCuentas = await todas(cred.apiKey);
+    const lista = await cuentas(cred.apiKey, todasLasCuentas);
+    if (!lista.length) {
+      // Dice qué ve la key, para saber si falta conectar o si la key es de otro workspace
+      const otras = [...new Set(todasLasCuentas.map((c) => c.platform))];
+      throw new Error(
+        otras.length
+          ? `La API key funciona, pero en ese workspace de Zernio solo hay: ${otras.join(", ")}. Conectá Facebook, Instagram o WhatsApp en Connections.`
+          : "La API key funciona, pero en el workspace de Zernio donde la creaste no hay ninguna cuenta conectada. Conectalas en Connections, o creá la key en el workspace donde ya las tenés (botón Switch, arriba a la izquierda en Zernio)."
+      );
+    }
     const avisos = lista.filter((c) => c.reconectar).map((c) => c.nombre);
     const texto = lista.map((c) => `${NOMBRE_RED[c.red]}: ${c.usuario && c.red !== "whatsapp" ? "@" + c.usuario : c.nombre}`).join(" · ");
     return avisos.length ? `${texto} (⚠️ reconectá en Zernio: ${avisos.join(", ")})` : texto;
