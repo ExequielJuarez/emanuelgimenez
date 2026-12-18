@@ -30,6 +30,15 @@ CREATE TABLE IF NOT EXISTS contacto (
   no_leidos          INT UNSIGNED NOT NULL DEFAULT 0,
   bot_pausado_hasta  DATETIME NULL,                  -- el bot no responde hasta esta fecha
   asignado_a         INT UNSIGNED NULL,              -- empleado que atiende la conversación
+  -- Seguimiento del cliente (CRM)
+  etapa              ENUM('nuevo', 'contactado', 'visita', 'negociacion', 'vendido', 'perdido') NOT NULL DEFAULT 'nuevo',
+  etapa_en           DATETIME NULL,                  -- cuándo cambió de etapa
+  motivo_perdida     VARCHAR(160) NULL,
+  vehiculo_interes_id INT UNSIGNED NULL,
+  permuta            VARCHAR(200) NULL,              -- su usado: marca, modelo, año, km
+  financiacion       TINYINT(1) NOT NULL DEFAULT 0,
+  etiquetas          VARCHAR(255) NULL,              -- separadas por coma
+  notas              TEXT NULL,
   ultimo_mensaje     VARCHAR(255) NULL,
   ultimo_mensaje_en  DATETIME NULL,
   creado_en          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

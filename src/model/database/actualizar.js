@@ -17,15 +17,35 @@ async function existeColumna(tabla, columna) {
 }
 
 module.exports = async function actualizar() {
-  const sql = fs.readFileSync(path.join(__dirname, "../../../database/mensajeria.sql"), "utf8");
-  // Se ejecuta sentencia por sentencia (sin los comentarios)
-  const sentencias = sql
-    .replace(/^\s*--.*$/gm, "")
-    .replace(/--[^\n']*$/gm, "")
-    .split(";")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  for (const s of sentencias) await db.sequelize.query(s);
+  // Tablas de mensajería y de seguimiento (CRM): se crean si faltan
+  for (const archivo of ["mensajeria.sql", "seguimiento.sql"]) {
+    const sql = fs.readFileSync(path.join(__dirname, "../../../database", archivo), "utf8");
+    // Se ejecuta sentencia por sentencia (sin los comentarios)
+    const sentencias = sql
+      .replace(/^\s*--.*$/gm, "")
+      .replace(/--[^\n']*$/gm, "")
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const s of sentencias) await db.sequelize.query(s);
+  }
+
+  // Seguimiento del cliente: etapa del embudo y ficha (columnas nuevas en contacto)
+  const columnasFicha = [
+    ["etapa", "ENUM('nuevo', 'contactado', 'visita', 'negociacion', 'vendido', 'perdido') NOT NULL DEFAULT 'nuevo'"],
+    ["etapa_en", "DATETIME NULL"],
+    ["motivo_perdida", "VARCHAR(160) NULL"],
+    ["vehiculo_interes_id", "INT UNSIGNED NULL"],
+    ["permuta", "VARCHAR(200) NULL"],
+    ["financiacion", "TINYINT(1) NOT NULL DEFAULT 0"],
+    ["etiquetas", "VARCHAR(255) NULL"],
+    ["notas", "TEXT NULL"],
+  ];
+  for (const [columna, tipo] of columnasFicha) {
+    if (!(await existeColumna("contacto", columna))) {
+      await db.sequelize.query(`ALTER TABLE contacto ADD COLUMN ${columna} ${tipo}`);
+    }
+  }
 
   // ── Cambios para bases creadas con versiones anteriores ──
   // Canal "zernio" (Facebook e Instagram a través de Zernio)

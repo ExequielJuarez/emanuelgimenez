@@ -54,6 +54,21 @@
     $("#fichaAsesor").dataset.motivo = f.motivo;
     $("#fichaAsesor").dataset.vehiculo = id;
     abrirModal(modalFicha);
+    contarVista(id);
+  }
+
+  // Estadísticas del panel: cuántas veces se vio cada vehículo (una vez por visita)
+  function contarVista(id) {
+    const clave = `visto-${id}`;
+    try {
+      if (sessionStorage.getItem(clave)) return;
+      sessionStorage.setItem(clave, "1");
+    } catch {
+      /* sin sessionStorage igual se cuenta */
+    }
+    const url = `/api/vista/${encodeURIComponent(id)}`;
+    if (navigator.sendBeacon) navigator.sendBeacon(url);
+    else fetch(url, { method: "POST", keepalive: true }).catch(() => {});
   }
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-ficha]");

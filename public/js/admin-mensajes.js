@@ -31,6 +31,7 @@
   const esEmpleado = bandeja.dataset.rol === "empleado";
   const estado = { conversaciones: [], filtro: { canal: canalInicial, q: "", noLeidos: false, sinAsignar: false }, abierta: null, mensajes: [], hayMas: false };
   const primerNombre = (n) => String(n || "").trim().split(/\s+/)[0];
+  const ETAPAS = JSON.parse($("#datosEtapas")?.textContent || "{}");
 
   // ── Utilidades ──────────────────────────────────────────
   const icono = (n) => $(`#ico-${n}`)?.content.firstElementChild.cloneNode(true) || document.createElement("span");
@@ -107,6 +108,10 @@
     // Vista previa sin los * de negrita
     const ultimo = el("span", "conv__ultimo", String(c.ultimo_mensaje || "").replace(/\*/g, ""));
     fila2.append(ultimo);
+    // Etapa del seguimiento (no se muestra "Nuevo", que es lo normal)
+    if (c.etapa && c.etapa !== "nuevo") {
+      fila2.append(el("span", `conv__etapa etapa--${c.etapa}`, ETAPAS[c.etapa] || c.etapa));
+    }
     // Administradores: quién atiende la conversación
     if (!esEmpleado && c.asignado) {
       const a = el("span", "conv__asignado");
@@ -368,6 +373,8 @@
     estado.hayMas = r.hayMas;
     pintarCabecera(r.conversacion);
     pintarMensajes();
+    // La ficha del cliente (admin-ficha.js) se entera de qué conversación se abrió
+    document.dispatchEvent(new CustomEvent("conversacion:abierta", { detail: r.conversacion }));
     if (r.conversacion.no_leidos) marcarLeido(id);
     if (enfocar && !esWeb(r.conversacion) && window.matchMedia("(hover: hover)").matches) campo.focus();
   }
@@ -379,6 +386,7 @@
     $("#chatVacio").hidden = false;
     $$(".conv.activa").forEach((li) => li.classList.remove("activa"));
     history.replaceState(null, "", "/admin/mensajes");
+    document.dispatchEvent(new CustomEvent("conversacion:cerrada"));
   }
   $("#btnVolver").addEventListener("click", cerrarChat);
 
@@ -517,7 +525,10 @@
       if (!c) return;
       // Empleado: le llega una conversación nueva para atender
       actualizarConversacion(c, { subir: !!d.nueva });
-      if (c.id === estado.abierta) pintarCabecera(c);
+      if (c.id === estado.abierta) {
+        pintarCabecera(c);
+        document.dispatchEvent(new CustomEvent("conversacion:actualizada", { detail: c }));
+      }
     });
     // Si se cortó la conexión y volvió, se recarga todo por si llegó algo
     socket.io.on("reconnect", () => {

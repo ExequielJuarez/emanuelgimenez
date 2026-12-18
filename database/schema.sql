@@ -7,6 +7,9 @@ USE emanuelgimenez_automotores;
 
 SET FOREIGN_KEY_CHECKS = 0;
 -- Mensajería (se vuelve a crear con database/mensajeria.sql)
+DROP TABLE IF EXISTS recordatorio;
+DROP TABLE IF EXISTS venta;
+DROP TABLE IF EXISTS vehiculo_vista;
 DROP TABLE IF EXISTS chatbot_regla;
 DROP TABLE IF EXISTS chatbot;
 DROP TABLE IF EXISTS mensaje;

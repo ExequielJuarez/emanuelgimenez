@@ -85,6 +85,20 @@ npm run dev           # http://localhost:3000  ·  panel: http://localhost:3000/
 npm run celular       # muestra la IP para abrirla desde el celular (mismo Wi-Fi)
 ```
 
+**Seguimiento de clientes (CRM)**
+- **Ficha del cliente** (botón *Ficha* en cada chat): etapa del embudo (*Nuevo → Contactado → Visita / prueba →
+  Negociación → Vendido / Perdido*, con motivo de pérdida), vehículo que le interesa, su usado para permuta,
+  financiación, etiquetas, notas internas, recordatorios y "también escribió por…" (mismo teléfono en otro canal).
+  Todo se guarda solo. Al responderle por primera vez, pasa de *Nuevo* a *Contactado*.
+- **Seguimiento** (`/admin/seguimiento`): tablero por etapa (arrastrar o elegir en la tarjeta), alertas de clientes
+  **sin respuesta hace más de 2 h** y **sin seguimiento hace 3 días**, y la agenda de recordatorios (número en el menú).
+- **Ventas** (`/admin/ventas`): registrar la venta (vehículo, precio, forma de pago, vendedor, comisión); el cliente
+  pasa a *Vendido* y el auto puede salir de la web. Totales del mes y comisiones por vendedor.
+- **Estadísticas** (`/admin/estadisticas`, 7/30/90 días o 12 meses): clientes por canal y por día, embudo y motivos
+  de pérdida, tiempo de primera respuesta, rendimiento por persona (asignados, ventas, conversión, comisiones),
+  vehículos más consultados con sus **visitas en la web** y días en stock, y qué resolvió el chatbot.
+- Los empleados ven el seguimiento y las fichas solo de sus clientes; ventas y estadísticas son de los administradores.
+
 **Equipo y asignación de chats** (`/admin/equipo`): el administrador crea **empleados** (nombre, usuario y clave) y en
 Mensajes asigna cada conversación con el selector **"Asignado a"** (filtro *Sin asignar* para ver las pendientes).
 El empleado entra con su usuario y solo ve **Mensajes** (las conversaciones que tiene asignadas, al instante) y

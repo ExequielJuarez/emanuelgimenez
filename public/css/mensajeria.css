@@ -456,3 +456,69 @@
 
 /* En el chat: qué persona del equipo respondió */
 .msj__autor--agente { color: var(--azul); }
+
+/* ═════════ SEGUIMIENTO: ETAPAS Y FICHA DEL CLIENTE ═════════ */
+/* Colores de cada etapa (lista, ficha, tablero y estadísticas) */
+.etapa--nuevo { --etapa: #64748b; --etapa-fondo: #f1f5f9; }
+.etapa--contactado { --etapa: #1d4ed8; --etapa-fondo: #dbeafe; }
+.etapa--visita { --etapa: #7c3aed; --etapa-fondo: #ede9fe; }
+.etapa--negociacion { --etapa: #c2410c; --etapa-fondo: #ffedd5; }
+.etapa--vendido { --etapa: #047857; --etapa-fondo: #d1fae5; }
+.etapa--perdido { --etapa: #b91c1c; --etapa-fondo: #fee2e2; }
+.conv__etapa { flex-shrink: 0; padding: 0.05rem 0.45rem; border-radius: 9999px; background: var(--etapa-fondo); color: var(--etapa); font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+
+/* Botón "Ficha" en la cabecera del chat */
+.ficha-btn { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.5rem; padding: 0.375rem 0.75rem; border-radius: 9999px; border: 1px solid var(--borde); background: var(--blanco); color: var(--azul); font-size: 0.75rem; font-weight: 700; flex-shrink: 0; }
+.ficha-btn .icono { width: 1rem; height: 1rem; }
+.ficha-btn.activo { background: var(--azul); border-color: var(--azul); color: var(--blanco); }
+@media (hover: hover) { .ficha-btn:not(.activo):hover { border-color: var(--azul); } }
+@media (max-width: 479px) { .ficha-btn span { display: none; } .ficha-btn { padding: 0.375rem 0.625rem; } }
+
+/* La ficha: encima del chat en celular/tablet, al costado en PC */
+.bandeja__chat { position: relative; }
+.chat { flex: 1; min-width: 0; }
+.ficha-cli { position: absolute; top: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; width: min(24rem, 100%); background: var(--blanco); border-left: 1px solid var(--borde); box-shadow: -12px 0 30px -12px rgba(15, 23, 42, 0.25); }
+.ficha-cli[hidden] { display: none; }
+@media (min-width: 1200px) {
+  .ficha-cli { position: static; flex: 0 0 21rem; width: auto; box-shadow: none; }
+}
+.ficha-cli__cab { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 0.875rem; border-bottom: 1px solid var(--borde); }
+.ficha-cli__cab h2 { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9375rem; font-weight: 800; color: var(--azul-oscuro); }
+.ficha-cli__cab h2 .icono { width: 1rem; height: 1rem; color: var(--azul); }
+.ficha-cli__estado { margin-left: auto; font-size: 0.6875rem; font-weight: 700; color: var(--texto-apagado); }
+.ficha-cli__estado--ok { color: var(--verde); }
+.ficha-cli__cuerpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0.875rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.ficha-cli__cuerpo .campo { margin: 0; }
+.ficha-cli__cuerpo .campo > span { font-size: 0.75rem; }
+.ficha-cli__cuerpo .campo em { font-style: normal; font-weight: 500; color: var(--texto-apagado); }
+.ficha-cli__cuerpo input[type="text"], .ficha-cli__cuerpo select, .ficha-cli__cuerpo textarea { font-size: 1rem; }
+@media (min-width: 640px) { .ficha-cli__cuerpo input[type="text"], .ficha-cli__cuerpo select, .ficha-cli__cuerpo textarea { font-size: 0.875rem; } }
+.ficha-cli__check { font-size: 0.875rem; font-weight: 600; }
+.ficha-cli__bloque { padding-top: 0.75rem; border-top: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 0.5rem; }
+.ficha-cli__bloque h3 { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; font-weight: 800; color: var(--azul-oscuro); }
+.ficha-cli__bloque h3 .icono { width: 0.95rem; height: 0.95rem; color: var(--azul); }
+.ficha-cli__vacio { font-size: 0.8125rem; color: var(--texto-apagado); }
+.ficha-cli__otras a { font-size: 0.8125rem; font-weight: 700; color: var(--azul); text-decoration: underline; }
+.ficha-cli__ventas li { font-size: 0.8125rem; color: var(--texto-suave); }
+
+/* Recordatorios */
+.recordatorios { display: flex; flex-direction: column; gap: 0.375rem; }
+.recordatorio { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.5rem 0.5rem 0.5rem 0.625rem; border: 1px solid var(--borde); border-radius: var(--radio); background: #f8fafc; }
+.recordatorio input[type="checkbox"] { margin-top: 0.2rem; width: 1.05rem; height: 1.05rem; accent-color: var(--verde); flex-shrink: 0; }
+.recordatorio__cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.recordatorio__texto { font-size: 0.8125rem; font-weight: 600; color: var(--texto); overflow-wrap: anywhere; }
+.recordatorio__cuerpo small { font-size: 0.6875rem; color: var(--texto-apagado); }
+.recordatorio--vencido { border-color: #fca5a5; background: #fef2f2; }
+.recordatorio--vencido small { color: var(--rojo); font-weight: 700; }
+.recordatorio--hecho .recordatorio__texto { text-decoration: line-through; color: var(--texto-apagado); }
+.recordatorio__borrar { width: 2rem; height: 2rem; flex-shrink: 0; }
+.recordatorio__borrar .icono { width: 0.9rem; height: 0.9rem; }
+.recordatorio-nuevo { display: flex; flex-direction: column; gap: 0.375rem; }
+.recordatorio-nuevo input { width: 100%; min-height: 2.5rem; padding: 0 0.625rem; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--blanco); font-size: 1rem; }
+.recordatorio-nuevo input:focus { outline: none; border-color: var(--azul); }
+.recordatorio-nuevo__fila { display: flex; gap: 0.375rem; }
+.recordatorio-nuevo__fila input { flex: 1; min-width: 0; }
+.recordatorio-nuevo__rapidos { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.chip-rapido { padding: 0.25rem 0.55rem; border-radius: 9999px; background: #eef2ff; color: var(--azul); font-size: 0.6875rem; font-weight: 700; }
+@media (hover: hover) { .chip-rapido:hover { background: var(--azul); color: var(--blanco); } }
+@media (min-width: 640px) { .recordatorio-nuevo input { font-size: 0.8125rem; } }

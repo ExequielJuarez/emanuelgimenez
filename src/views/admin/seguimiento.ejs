@@ -1,0 +1,143 @@
+<%- include('../partials/admin-inicio') %>
+<% const RED = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', web: 'Web' };
+   const redDe = (x) => x.canal === 'zernio' ? (x.origen || 'facebook') : x.canal;
+   const hace = (d) => {
+     const min = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000));
+     if (min < 60) return `hace ${min} min`;
+     const h = Math.round(min / 60);
+     if (h < 48) return `hace ${h} h`;
+     return `hace ${Math.round(h / 24)} días`;
+   };
+   const cuando = (d) => new Date(d).toLocaleString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+   const esEmpleado = usuario.rol === 'empleado';
+   const totalTarjetas = columnas.reduce((s, c) => s + c.tarjetas.length, 0); %>
+
+<div class="adm-cab">
+  <div>
+    <h1>Seguimiento</h1>
+    <p><%= esEmpleado ? 'Tus clientes, en qué etapa está cada uno y qué tenés que hacer hoy.' : 'Cada cliente en su etapa, alertas y recordatorios del equipo.' %></p>
+  </div>
+  <% if (!esEmpleado) { %>
+    <form method="GET" class="seg-filtro">
+      <label for="filtroAsignado" class="sr-only">Ver clientes de</label>
+      <select id="filtroAsignado" name="asignado" onchange="this.form.submit()">
+        <option value="">Todo el equipo</option>
+        <option value="sin" <%= asignado === 'sin' ? 'selected' : '' %>>Sin asignar</option>
+        <% equipo.forEach(u => { %><option value="<%= u.id %>" <%= String(u.id) === asignado ? 'selected' : '' %>><%= u.nombre %></option><% }) %>
+      </select>
+    </form>
+  <% } %>
+</div>
+
+<%# ── Alertas y agenda ── %>
+<div class="alertas">
+  <section class="alerta-caja alerta-caja--rojo">
+    <h2><%- icono('alert') %>Sin respuesta <small>(+<%= horas %> h)</small><b><%= sinRespuesta.length %></b></h2>
+    <% if (!sinRespuesta.length) { %>
+      <p class="alerta-caja__ok"><%- icono('check-circle') %>Todos los clientes tienen respuesta.</p>
+    <% } else { %>
+      <ul>
+        <% sinRespuesta.slice(0, 8).forEach(a => { %>
+          <li><a href="/admin/mensajes?c=<%= a.id %>"><span class="punto-canal punto-canal--<%= redDe(a) %>"></span><strong><%= a.nombre %></strong><span><%= hace(a.desde) %><%= a.asignado ? ' · ' + a.asignado : (esEmpleado ? '' : ' · sin asignar') %></span></a></li>
+        <% }) %>
+      </ul>
+      <% if (sinRespuesta.length > 8) { %><p class="alerta-caja__mas">y <%= sinRespuesta.length - 8 %> más</p><% } %>
+    <% } %>
+  </section>
+
+  <section class="alerta-caja alerta-caja--naranja">
+    <h2><%- icono('clock') %>Hoy y vencidos<b data-contador-agenda><%= agenda.filter(r => r.estado !== 'proximo').length %></b></h2>
+    <% if (!agenda.length) { %>
+      <p class="alerta-caja__ok"><%- icono('check-circle') %>No hay recordatorios pendientes.</p>
+    <% } else { %>
+      <ul class="agenda">
+        <% agenda.slice(0, 10).forEach(r => { %>
+          <li class="agenda__item agenda__item--<%= r.estado %>" data-recordatorio="<%= r.id %>">
+            <button type="button" class="agenda__hecho" data-hecho="<%= r.id %>" aria-label="Marcar como hecho: <%= r.texto %>" title="Marcar como hecho"><%- icono('check-circle') %></button>
+            <a href="/admin/mensajes?c=<%= r.contacto.id %>">
+              <strong><%= r.texto %></strong>
+              <span><%= r.contacto.nombre %> · <%= r.estado === 'vencido' ? 'Vencido · ' : '' %><%= cuando(r.fecha) %><%= !esEmpleado && r.usuario ? ' · ' + r.usuario : '' %></span>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="alerta-caja alerta-caja--azul">
+    <h2><%- icono('bell') %>Sin seguimiento <small>(+<%= diasSeguimiento %> días)</small><b><%= sinSeguimiento.length %></b></h2>
+    <% if (!sinSeguimiento.length) { %>
+      <p class="alerta-caja__ok"><%- icono('check-circle') %>Todos los clientes en curso tienen seguimiento.</p>
+    <% } else { %>
+      <ul>
+        <% sinSeguimiento.slice(0, 8).forEach(a => { %>
+          <li><a href="/admin/mensajes?c=<%= a.id %>"><span class="punto-canal punto-canal--<%= redDe(a) %>"></span><strong><%= a.nombre %></strong><span>último mensaje <%= hace(a.desde) %><%= a.asignado ? ' · ' + a.asignado : '' %></span></a></li>
+        <% }) %>
+      </ul>
+      <% if (sinSeguimiento.length > 8) { %><p class="alerta-caja__mas">y <%= sinSeguimiento.length - 8 %> más</p><% } %>
+    <% } %>
+  </section>
+</div>
+
+<%# ── Tablero (embudo) ── %>
+<div class="tablero-cab">
+  <h2>Embudo de clientes <small><%= totalTarjetas %> en total</small></h2>
+  <p class="tablero-ayuda">Arrastrá una tarjeta a otra columna (o usá el selector de la tarjeta) para cambiarla de etapa. Vendidos y perdidos: últimos 60 días.</p>
+</div>
+<div class="tablero" id="tablero">
+  <% columnas.forEach(col => { %>
+    <section class="tablero__col etapa--<%= col.clave %>" data-columna="<%= col.clave %>" aria-label="<%= col.nombre %>">
+      <h3><span><%= col.nombre %></span><b data-contador-col><%= col.tarjetas.length %></b></h3>
+      <ul class="tablero__lista" data-lista>
+        <% col.tarjetas.forEach(t => { %>
+          <li class="tarjeta-cli" draggable="true" data-tarjeta="<%= t.id %>" data-etapa="<%= t.etapa %>">
+            <a href="/admin/mensajes?c=<%= t.id %>" class="tarjeta-cli__nombre">
+              <span class="punto-canal punto-canal--<%= t.canal === 'zernio' ? (t.origen || 'facebook') : t.canal %>" title="<%= RED[t.canal === 'zernio' ? t.origen : t.canal] || '' %>"></span>
+              <strong><%= t.nombre %></strong>
+              <% if (t.no_leidos) { %><b class="tarjeta-cli__n"><%= t.no_leidos %></b><% } %>
+            </a>
+            <% if (t.vehiculo) { %><span class="tarjeta-cli__dato"><%- icono('car') %><%= t.vehiculo %></span><% } %>
+            <% if (t.financiacion || t.permuta) { %>
+              <span class="tarjeta-cli__dato"><%- icono('badge-dollar-sign') %><%= [t.financiacion ? 'Financiación' : '', t.permuta ? 'Permuta' : ''].filter(Boolean).join(' + ') %></span>
+            <% } %>
+            <% if (t.proximo) { %>
+              <span class="tarjeta-cli__dato tarjeta-cli__dato--rec <%= new Date(t.proximo.fecha) < new Date() ? 'vencido' : '' %>"><%- icono('clock') %><%= cuando(t.proximo.fecha) %></span>
+            <% } %>
+            <% if (t.etiquetas.length) { %>
+              <span class="tarjeta-cli__etiquetas"><% t.etiquetas.slice(0, 4).forEach(e => { %><span><%= e %></span><% }) %></span>
+            <% } %>
+            <div class="tarjeta-cli__pie">
+              <span><%= t.asignado ? t.asignado.nombre.split(' ')[0] : (esEmpleado ? '' : 'Sin asignar') %><%= t.ultimo_mensaje_en ? ' · ' + hace(t.ultimo_mensaje_en) : '' %></span>
+              <label class="sr-only" for="etapa-<%= t.id %>">Etapa de <%= t.nombre %></label>
+              <select id="etapa-<%= t.id %>" data-mover="<%= t.id %>">
+                <% columnas.forEach(c => { %><option value="<%= c.clave %>" <%= c.clave === t.etapa ? 'selected' : '' %>><%= c.nombre %></option><% }) %>
+              </select>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+      <% if (!col.tarjetas.length) { %><p class="tablero__vacio" data-vacio>Sin clientes</p><% } %>
+    </section>
+  <% }) %>
+</div>
+
+<%# Motivo de pérdida al pasar a "Perdido" %>
+<div class="modal" id="modalPerdido" role="dialog" aria-modal="true" aria-labelledby="perdidoTitulo" hidden>
+  <div class="modal__caja modal__caja--chica">
+    <div class="modal__cab">
+      <h3 id="perdidoTitulo"><span class="punto"></span>¿Por qué se perdió?</h3>
+      <button type="button" class="icono-btn icono-btn--claro" data-cerrar aria-label="Cerrar"><%- icono('x') %></button>
+    </div>
+    <form class="asesor" id="formPerdido">
+      <p class="panel__ayuda" style="margin:0">Sirve para ver en Estadísticas por qué no se cierran ventas.</p>
+      <div class="motivos">
+        <% motivos.forEach((m, i) => { %>
+          <label class="motivo"><input type="radio" name="motivo" value="<%= m %>" <%= i === 0 ? 'checked' : '' %>><span><%= m %></span></label>
+        <% }) %>
+      </div>
+      <button type="submit" class="btn btn--naranja btn--bloque">Marcar como perdido</button>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/admin-fin', { scriptAdmin: 'admin-seguimiento' }) %>

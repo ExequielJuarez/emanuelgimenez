@@ -146,5 +146,13 @@
     });
   }
 
-  window.ADM = { toast, pedir, confirmar, contadorConsultas, contadorMensajes, socket };
+  // Recordatorios vencidos o de hoy (número en "Seguimiento")
+  function contadorRecordatorios(n) {
+    $$("[data-contador-recordatorios]").forEach((el) => {
+      el.textContent = n > 99 ? "99+" : n;
+      el.hidden = !n;
+    });
+  }
+
+  window.ADM = { toast, pedir, confirmar, contadorConsultas, contadorMensajes, contadorRecordatorios, socket };
 })();

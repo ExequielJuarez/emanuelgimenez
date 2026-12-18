@@ -15,4 +15,7 @@ router.get("/vender", (req, res) => res.redirect("/#financiacion"));
 // ── CONSULTAS (modal "Consultar con asesor") ─────────────────
 router.post("/consultas", consultaValidator, consultaController.crear);
 
+// ── Vistas de cada vehículo (para las estadísticas del panel) ─
+router.post("/api/vista/:id", require("../controllers/crmAdminController").vista);
+
 module.exports = router;

@@ -4,15 +4,20 @@
    // Clientes, Canales y Chatbots: solo superadmin · Equipo: administradores · Empleado: solo Mensajes y Mi cuenta
    const superadmin = locals.esSuperadmin;
    const empleado = locals.usuario && usuario.rol === 'empleado';
+   const recordatorios = locals.recordatoriosHoy || 0;
    const items = empleado
      ? [
          ['mensajes', '/admin/mensajes', 'Mensajes', 'inbox', noLeidos, 'data-contador-mensajes', true, ''],
+         ['seguimiento', '/admin/seguimiento', 'Seguimiento', 'columns', recordatorios, 'data-contador-recordatorios', true, ''],
          ['cuenta', '/admin/cuenta', 'Mi cuenta', 'user', 0, '', true, ''],
        ]
      : [
          ['dashboard', '/admin', 'Resumen', 'gauge', 0, '', true, ''],
          ['mensajes', '/admin/mensajes', 'Mensajes', 'inbox', noLeidos, 'data-contador-mensajes', true, ''],
+         ['seguimiento', '/admin/seguimiento', 'Seguimiento', 'columns', recordatorios, 'data-contador-recordatorios', true, ''],
          ['vehiculos', '/admin/vehiculos', 'Vehículos', 'car', 0, '', true, ''],
+         ['ventas', '/admin/ventas', 'Ventas', 'badge-dollar-sign', 0, '', false, 'Negocio'],
+         ['estadisticas', '/admin/estadisticas', 'Estadísticas', 'chart', 0, '', false, 'Negocio'],
          ['clientes', '/admin/clientes', 'Clientes', 'image', 0, '', false, ''],
          ['canales', '/admin/canales', 'Canales', 'plug', 0, '', false, 'Mensajería'],
          ['chatbots', '/admin/chatbots', 'Chatbots', 'bot', 0, '', false, 'Mensajería'],

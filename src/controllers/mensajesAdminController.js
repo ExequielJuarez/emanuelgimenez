@@ -3,6 +3,8 @@
 // Empleados: solo ven y responden las que tienen asignadas (siempre desde la misma cuenta de la empresa).
 const mensajeria = require("../services/mensajeriaService");
 const canalService = require("../services/canalService");
+const seguimiento = require("../services/seguimientoService");
+const db = require("../model/database/models");
 
 const err = (res, status, mensaje) => res.status(status).json({ ok: false, mensaje });
 const esEmpleado = (res) => res.locals.usuario?.rol === "empleado";
@@ -26,6 +28,14 @@ module.exports = {
         canales: await canalService.listar(),
         // Para el selector "Asignar a…" (solo administradores)
         equipo: esEmpleado(res) ? [] : await mensajeria.equipo(),
+        // Ficha del cliente: etapas, motivos de pérdida y vehículos para "le interesa"
+        etapas: seguimiento.ETAPAS,
+        motivos: seguimiento.MOTIVOS_PERDIDA,
+        vehiculos: await db.Vehiculo.findAll({
+          attributes: ["id", "marca", "modelo", "anio", "publicado"],
+          order: [["publicado", "DESC"], ["marca", "ASC"], ["modelo", "ASC"]],
+          raw: true,
+        }),
         abrir: Number(req.query.c) || null,
       });
     } catch (e) {

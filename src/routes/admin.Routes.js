@@ -17,6 +17,8 @@ const mensajes = require("../controllers/mensajesAdminController");
 const canales = require("../controllers/canalesAdminController");
 const chatbots = require("../controllers/chatbotsAdminController");
 const equipo = require("../controllers/equipoAdminController");
+const crm = require("../controllers/crmAdminController");
+const seguimientoService = require("../services/seguimientoService");
 
 // El panel no se indexa en buscadores ni se guarda en caché
 router.use((req, res, next) => {
@@ -42,6 +44,8 @@ router.use(async (req, res, next) => {
     const empleado = res.locals.usuario.rol === "empleado";
     res.locals.consultasNuevas = empleado ? 0 : await consultaService.nuevas();
     res.locals.mensajesNoLeidos = await mensajeria.noLeidosTotal(empleado ? res.locals.usuario.id : null);
+    // Recordatorios vencidos o de hoy (número en "Seguimiento")
+    res.locals.recordatoriosHoy = await seguimientoService.pendientesHoy(res.locals.usuario);
     next();
   } catch (error) {
     next(error);
@@ -83,6 +87,20 @@ router.patch("/api/conversaciones/:id/bot", mensajes.bot);
 router.patch("/api/conversaciones/:id/asignar", mensajes.asignar);
 router.delete("/api/conversaciones/:id", mensajes.eliminar);
 router.post("/api/simular", soloSuperadmin, mensajes.simular);
+
+// ── Seguimiento de clientes (CRM) ──────────────────────────
+router.get("/api/conversaciones/:id/ficha", crm.ficha);
+router.patch("/api/conversaciones/:id/ficha", crm.guardarFicha);
+router.post("/api/conversaciones/:id/recordatorios", crm.crearRecordatorio);
+router.patch("/api/recordatorios/:id", crm.marcarRecordatorio);
+router.delete("/api/recordatorios/:id", crm.eliminarRecordatorio);
+router.get("/seguimiento", crm.tablero);
+
+// ── Ventas y estadísticas (administradores) ────────────────
+router.get("/ventas", crm.ventas);
+router.post("/ventas", crm.crearVenta);
+router.delete("/ventas/:id", crm.eliminarVenta);
+router.get("/estadisticas", crm.estadisticas);
 
 // ── Canales y chatbots: solo superadmin ────────────────────
 router.use(["/canales", "/chatbots", "/api/chatbots"], soloSuperadmin);

@@ -1,0 +1,181 @@
+<%- include('../partials/admin-inicio') %>
+<% const PERIODOS = [[7, '7 días'], [30, '30 días'], [90, '90 días'], [365, '12 meses']];
+   const COLORES = { whatsapp: 'wa', instagram: 'ig', facebook: 'fb', web: 'web', telegram: 'tg' };
+   const minutos = (m) => {
+     if (m == null) return '—';
+     if (m < 1) return 'menos de 1 min';
+     if (m < 60) return `${Math.round(m)} min`;
+     if (m < 1440) { const h = Math.floor(m / 60); const r = Math.round(m % 60); return r ? `${h} h ${r} min` : `${h} h`; }
+     return `${Math.round(m / 1440)} días`;
+   };
+   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+   const totalCanal = porCanal.reduce((s, c) => s + c.cantidad, 0);
+   const totalEmbudo = embudo.reduce((s, e) => s + e.cantidad, 0);
+   // Gráfico: por día (hasta 31 días), por semana (90 días) o por mes (12 meses)
+   const grupos = [];
+   if (dias <= 31) porDia.forEach(d => grupos.push({ ...d, etiqueta: d.dia.slice(8) + '/' + d.dia.slice(5, 7) }));
+   else {
+     const porClave = new Map();
+     porDia.forEach((d, i) => {
+       const clave = dias === 365 ? d.dia.slice(0, 7) : `s${Math.floor(i / 7)}`;
+       if (!porClave.has(clave)) porClave.set(clave, { whatsapp: 0, instagram: 0, facebook: 0, web: 0, total: 0,
+         etiqueta: dias === 365 ? new Date(d.dia + 'T12:00').toLocaleDateString('es-AR', { month: 'short' }) : d.dia.slice(8) + '/' + d.dia.slice(5, 7) });
+       const g = porClave.get(clave);
+       ['whatsapp', 'instagram', 'facebook', 'web'].forEach(r => g[r] += d[r] || 0);
+       g.total += d.total;
+     });
+     porClave.forEach(g => grupos.push(g));
+   }
+   const maxGrupo = Math.max(1, ...grupos.map(g => g.total));
+   const maxAuto = Math.max(1, ...autos.map(a => a.consultas));
+   const masVistas = Math.max(1, ...autos.map(a => a.vistas)); %>
+
+<div class="adm-cab">
+  <div>
+    <h1>Estadísticas</h1>
+    <p>De dónde vienen los clientes, quién los atiende, qué tan rápido y cuántos compran.</p>
+  </div>
+  <nav class="pestanas" aria-label="Período">
+    <% PERIODOS.forEach(([d, t]) => { %><a href="?dias=<%= d %>" class="pestana <%= d === dias ? 'activo' : '' %>" <%- d === dias ? 'aria-current="page"' : '' %>><%= t %></a><% }) %>
+  </nav>
+</div>
+
+<%# ── Números principales ── %>
+<section class="stats stats--5" aria-label="Resumen del período">
+  <div class="stat"><span class="stat__icono stat__icono--azul"><%- icono('users') %></span><span class="stat__dato"><strong><%= resumen.clientes %></strong>clientes nuevos</span></div>
+  <div class="stat"><span class="stat__icono stat__icono--verde"><%- icono('check-circle') %></span><span class="stat__dato"><strong><%= resumen.ventas %></strong>ventas</span></div>
+  <div class="stat"><span class="stat__icono stat__icono--naranja"><%- icono('chart') %></span><span class="stat__dato"><strong><%= resumen.conversion == null ? '—' : resumen.conversion + ' %' %></strong>de los clientes compró</span></div>
+  <div class="stat"><span class="stat__icono stat__icono--gris"><%- icono('badge-dollar-sign') %></span><span class="stat__dato"><strong><%= formatoPrecio(resumen.facturacion) %></strong>facturación</span></div>
+  <div class="stat"><span class="stat__icono stat__icono--azul"><%- icono('clock') %></span><span class="stat__dato"><strong><%= minutos(resumen.respuestaPromedio) %></strong>primera respuesta (promedio)</span></div>
+</section>
+
+<div class="est-grilla">
+  <%# ── De dónde vienen ── %>
+  <section class="panel est-ancho">
+    <div class="panel__cab"><h2>De dónde vienen los clientes</h2><small class="panel__ayuda" style="margin:0"><%= totalCanal %> en total</small></div>
+    <div class="canales-barras">
+      <% porCanal.forEach(c => { %>
+        <div class="barra-fila">
+          <span class="barra-fila__nombre"><span class="punto-canal punto-canal--<%= c.red %>"></span><%= c.nombre %></span>
+          <span class="barra"><span class="barra__relleno est-<%= COLORES[c.red] || 'web' %>" style="width: <%= pct(c.cantidad, totalCanal) %>%"></span></span>
+          <span class="barra-fila__n"><%= c.cantidad %> <small>(<%= pct(c.cantidad, totalCanal) %> %)</small></span>
+        </div>
+      <% }) %>
+    </div>
+    <div class="grafico" role="img" aria-label="Clientes nuevos por <%= dias <= 31 ? 'día' : dias === 365 ? 'mes' : 'semana' %>">
+      <% grupos.forEach(g => { %>
+        <div class="grafico__col" title="<%= g.etiqueta %>: <%= g.total %> (WhatsApp <%= g.whatsapp %>, Instagram <%= g.instagram %>, Facebook <%= g.facebook %>, Web <%= g.web %>)">
+          <div class="grafico__pila" style="height: <%= Math.round((g.total / maxGrupo) * 100) %>%">
+            <% ['web', 'facebook', 'instagram', 'whatsapp'].forEach(r => { if (g[r]) { %><span class="est-<%= COLORES[r] %>" style="flex: <%= g[r] %>"></span><% } }) %>
+          </div>
+          <span class="grafico__etq"><%= g.etiqueta %></span>
+        </div>
+      <% }) %>
+    </div>
+    <p class="grafico__leyenda"><span><i class="est-wa"></i>WhatsApp</span><span><i class="est-ig"></i>Instagram</span><span><i class="est-fb"></i>Facebook</span><span><i class="est-web"></i>Web</span> · por <%= dias <= 31 ? 'día' : dias === 365 ? 'mes' : 'semana' %></p>
+  </section>
+
+  <%# ── Embudo ── %>
+  <section class="panel">
+    <div class="panel__cab"><h2>Embudo de ventas</h2></div>
+    <div class="embudo">
+      <% embudo.forEach(e => { %>
+        <div class="barra-fila etapa--<%= e.clave %>">
+          <span class="barra-fila__nombre"><%= e.nombre %></span>
+          <span class="barra"><span class="barra__relleno barra__relleno--etapa" style="width: <%= pct(e.cantidad, totalEmbudo) %>%"></span></span>
+          <span class="barra-fila__n"><%= e.cantidad %></span>
+        </div>
+      <% }) %>
+    </div>
+    <% if (motivos.length) { %>
+      <h3 class="est-sub">Por qué se perdieron</h3>
+      <ul class="est-lista">
+        <% motivos.forEach(m => { %><li><span><%= m.motivo %></span><b><%= m.cantidad %></b></li><% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <%# ── Tiempo de respuesta ── %>
+  <section class="panel">
+    <div class="panel__cab"><h2>Tiempo de primera respuesta</h2></div>
+    <p class="panel__ayuda" style="margin:0 0 .75rem">Desde que el cliente escribe hasta que le contesta una persona del equipo (las respuestas del bot y las consultas web no cuentan).</p>
+    <div class="est-numeros">
+      <div><strong><%= minutos(respuesta.promedio) %></strong><span>promedio</span></div>
+      <div><strong><%= minutos(respuesta.mediana) %></strong><span>lo más común</span></div>
+      <div><strong><%= respuesta.menos15 == null ? '—' : respuesta.menos15 + ' %' %></strong><span>respondidos en menos de 15 min</span></div>
+      <div class="<%= respuesta.sinRespuesta ? 'est-alerta' : '' %>"><strong><%= respuesta.sinRespuesta %></strong><span>sin respuesta de una persona</span></div>
+    </div>
+  </section>
+
+  <%# ── Chatbot ── %>
+  <section class="panel">
+    <div class="panel__cab"><h2>Chatbot</h2></div>
+    <div class="est-numeros">
+      <div><strong><%= chatbot.conversaciones %></strong><span>conversaciones</span></div>
+      <div><strong><%= chatbot.soloBot %></strong><span>las resolvió solo el bot</span></div>
+      <div><strong><%= chatbot.conPersona %></strong><span>las atendió una persona</span></div>
+      <div><strong><%= chatbot.mensajes %></strong><span>mensajes enviados por el bot</span></div>
+    </div>
+  </section>
+
+  <%# ── Formas de pago ── %>
+  <section class="panel">
+    <div class="panel__cab"><h2>Cómo pagaron</h2><a href="/admin/ventas" class="link-azul">Ventas<%- icono('chevron-right') %></a></div>
+    <% if (!resumen.ventas) { %>
+      <p class="panel__ayuda" style="margin:0">Todavía no hay ventas en este período. Registralas en Ventas.</p>
+    <% } else { %>
+      <ul class="est-lista">
+        <% Object.entries(formas).forEach(([k, t]) => { if (formasPago[k]) { %><li><span><%= t %></span><b><%= formasPago[k] %> (<%= pct(formasPago[k], resumen.ventas) %> %)</b></li><% } }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <%# ── Rendimiento del equipo ── %>
+  <section class="panel est-ancho">
+    <div class="panel__cab"><h2>Rendimiento del equipo</h2></div>
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead><tr><th>Persona</th><th class="num">Clientes asignados</th><th class="num">Chats atendidos</th><th class="num">Mensajes</th><th class="num">1.ª respuesta</th><th class="num">Ventas</th><th class="num">Conversión</th><th class="num">Facturación</th><th class="num">Comisiones</th></tr></thead>
+        <tbody>
+          <% vendedores.forEach(v => { %>
+            <tr>
+              <td><strong><%= v.nombre %></strong><small class="tabla__nota"><%= v.rol === 'admin' ? 'Administrador' : 'Empleado' %></small></td>
+              <td class="num"><%= v.asignados %></td>
+              <td class="num"><%= v.chats %></td>
+              <td class="num"><%= v.mensajes %></td>
+              <td class="num"><%= minutos(v.respuesta) %></td>
+              <td class="num"><strong><%= v.ventas %></strong></td>
+              <td class="num"><%= v.conversion == null ? '—' : v.conversion + ' %' %></td>
+              <td class="num"><%= formatoPrecio(v.facturacion) %></td>
+              <td class="num"><%= formatoPrecio(v.comisiones) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <%# ── Vehículos ── %>
+  <section class="panel est-ancho">
+    <div class="panel__cab"><h2>Vehículos: interés, visitas y días en stock</h2></div>
+    <p class="panel__ayuda" style="margin:0 0 .75rem">Consultas = pedidos desde la web + clientes que lo marcaron como "le interesa". Visitas = veces que se abrió su ficha en la web.</p>
+    <div class="tabla-envoltura">
+      <table class="tabla tabla--autos">
+        <thead><tr><th>Vehículo</th><th>Consultas</th><th>Visitas en la web</th><th class="num">Días en stock</th><th class="num">Precio</th></tr></thead>
+        <tbody>
+          <% autos.forEach(a => { %>
+            <tr class="<%= a.vendido ? 'fila--vendido' : (!a.consultas && a.diasStock >= 30 ? 'fila--alerta' : '') %>">
+              <td><strong><%= a.titulo %></strong><% if (a.vendido) { %><small class="tabla__nota">Vendido en el período</small><% } else if (!a.consultas && a.diasStock >= 30) { %><small class="tabla__nota">Sin consultas: revisá precio o fotos</small><% } %></td>
+              <td><span class="mini-barra"><span style="width: <%= Math.round((a.consultas / maxAuto) * 100) %>%"></span></span><%= a.consultas %></td>
+              <td><span class="mini-barra mini-barra--gris"><span style="width: <%= Math.round((a.vistas / masVistas) * 100) %>%"></span></span><%= a.vistas %></td>
+              <td class="num <%= a.diasStock >= 60 ? 'texto-alerta' : '' %>"><%= a.diasStock %></td>
+              <td class="num"><%= formatoPrecio(a.precio) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<%- include('../partials/admin-fin') %>

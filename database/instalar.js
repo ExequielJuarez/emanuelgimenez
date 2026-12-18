@@ -38,6 +38,7 @@ const leer = (archivo) =>
     await conexion.query(leer("schema.sql"));
     // schema.sql deja seleccionada la base: las tablas de mensajería van en la misma
     await conexion.query(leer("mensajeria.sql"));
+    await conexion.query(leer("seguimiento.sql"));
 
     if (!soloEstructura) {
       console.log("→ Cargando stock inicial…");

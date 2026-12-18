@@ -8,24 +8,42 @@
   <a href="/admin/vehiculos/nuevo" class="btn btn--naranja"><%- icono('plus') %>Cargar vehículo</a>
 </div>
 
+<% const vencidosHoy = agenda.length; %>
 <section class="stats" aria-label="Resumen">
+  <a href="/admin/seguimiento" class="stat <%= sinRespuesta.length ? 'stat--alerta' : '' %>">
+    <span class="stat__icono stat__icono--naranja"><%- icono('alert') %></span>
+    <span class="stat__dato"><strong><%= sinRespuesta.length %></strong>clientes sin respuesta (+<%= horas %> h)</span>
+  </a>
+  <a href="/admin/seguimiento" class="stat <%= vencidosHoy ? 'stat--alerta' : '' %>">
+    <span class="stat__icono stat__icono--azul"><%- icono('clock') %></span>
+    <span class="stat__dato"><strong><%= vencidosHoy %></strong>recordatorios para hoy o vencidos</span>
+  </a>
+  <a href="/admin/ventas" class="stat">
+    <span class="stat__icono stat__icono--verde"><%- icono('check-circle') %></span>
+    <span class="stat__dato"><strong><%= ventasMes.cantidad %></strong>ventas este mes · <%= formatoPrecio(ventasMes.facturacion) %></span>
+  </a>
   <a href="/admin/vehiculos?estado=publicados" class="stat">
-    <span class="stat__icono stat__icono--azul"><%- icono('car') %></span>
-    <span class="stat__dato"><strong><%= stock.publicados %></strong>publicados en la web</span>
+    <span class="stat__icono stat__icono--gris"><%- icono('car') %></span>
+    <span class="stat__dato"><strong><%= stock.publicados %></strong>publicados · <%= formatoPrecio(stock.valor) %> en stock</span>
   </a>
-  <a href="/admin/vehiculos?estado=destacados" class="stat">
-    <span class="stat__icono stat__icono--naranja"><%- icono('star') %></span>
-    <span class="stat__dato"><strong><%= stock.destacados %></strong>en Destacados</span>
-  </a>
-  <a href="/admin/mensajes?canal=web" class="stat <%= consultas.nueva ? 'stat--alerta' : '' %>">
-    <span class="stat__icono stat__icono--verde"><%- icono('message-circle') %></span>
-    <span class="stat__dato"><strong><%= consultas.nueva %></strong>consultas sin responder</span>
-  </a>
-  <div class="stat">
-    <span class="stat__icono stat__icono--gris"><%- icono('badge-dollar-sign') %></span>
-    <span class="stat__dato"><strong><%= formatoPrecio(stock.valor) %></strong>valor del stock publicado</span>
-  </div>
 </section>
+
+<% if (sinRespuesta.length || sinSeguimiento.length) { %>
+  <section class="panel resumen-alertas">
+    <div class="panel__cab">
+      <h2>Para atender ahora</h2>
+      <a href="/admin/seguimiento" class="link-azul">Ver seguimiento<%- icono('chevron-right') %></a>
+    </div>
+    <ul class="lista-simple">
+      <% sinRespuesta.slice(0, 4).forEach(a => { %>
+        <li><a href="/admin/mensajes?c=<%= a.id %>"><span class="lista-simple__titulo"><%= a.nombre %> <span class="estado estado--nueva">sin respuesta</span></span><span class="lista-simple__sub"><%= a.asignado ? 'Lo atiende ' + a.asignado : 'Sin asignar' %></span></a></li>
+      <% }) %>
+      <% sinSeguimiento.slice(0, 3).forEach(a => { %>
+        <li><a href="/admin/mensajes?c=<%= a.id %>"><span class="lista-simple__titulo"><%= a.nombre %> <span class="estado estado--contactado">sin seguimiento</span></span><span class="lista-simple__sub"><%= a.asignado ? 'Lo atiende ' + a.asignado : 'Sin asignar' %></span></a></li>
+      <% }) %>
+    </ul>
+  </section>
+<% } %>
 
 <div class="adm-grilla-2">
   <section class="panel">
@@ -53,10 +71,12 @@
   <section class="panel">
     <div class="panel__cab"><h2>Accesos rápidos</h2></div>
     <div class="accesos">
+      <a href="/admin/seguimiento" class="acceso"><%- icono('columns') %><span>Seguimiento de clientes</span></a>
+      <a href="/admin/ventas?nueva=1" class="acceso"><%- icono('badge-dollar-sign') %><span>Registrar una venta</span></a>
+      <a href="/admin/estadisticas" class="acceso"><%- icono('chart') %><span>Estadísticas</span></a>
       <a href="/admin/vehiculos/nuevo" class="acceso"><%- icono('plus') %><span>Cargar un vehículo</span></a>
       <a href="/admin/vehiculos" class="acceso"><%- icono('edit') %><span>Editar precios y fotos</span></a>
       <a href="/admin/vehiculos?estado=ocultos" class="acceso"><%- icono('eye-off') %><span>Ocultos / vendidos (<%= stock.ocultos %>)</span></a>
-      <a href="/" target="_blank" rel="noopener" class="acceso"><%- icono('external') %><span>Ver la web</span></a>
     </div>
   </section>
 </div>

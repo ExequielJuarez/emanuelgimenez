@@ -4,6 +4,7 @@
    const filtrosRed = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', web: 'Consultas web' };
    // Empleado: ve solo sus conversaciones, no asigna ni borra
    const esEmpleado = usuario.rol === 'empleado'; %>
+<script type="application/json" id="datosEtapas"><%- JSON.stringify(Object.fromEntries(etapas.map(e => [e.clave, e.nombre]))).replace(/</g, '\\u003c') %></script>
 
 <div class="bandeja" id="bandeja" data-abrir="<%= abrir || '' %>" data-concesionaria="<%= concesionaria.nombre %>" data-rol="<%= usuario.rol %>" data-usuario="<%= usuario.id %>">
   <%# ═════════ Lista de conversaciones ═════════ %>
@@ -60,6 +61,9 @@
         <button type="button" class="bot-toggle" id="btnBot" aria-pressed="false" title="Activar o pausar el chatbot en esta conversación">
           <%- icono('bot') %><span id="btnBotTexto">Bot activo</span>
         </button>
+        <button type="button" class="ficha-btn" id="btnFicha" aria-expanded="false" aria-controls="ficha" title="Ficha del cliente: etapa, notas y recordatorios">
+          <%- icono('user') %><span>Ficha</span>
+        </button>
         <% if (!esEmpleado) { %><button type="button" class="icono-btn icono-btn--peligro" id="btnBorrarConv" aria-label="Eliminar conversación"><%- icono('trash') %></button><% } %>
       </header>
 
@@ -97,11 +101,89 @@
         <button type="submit" class="chat__enviar" aria-label="Enviar"><%- icono('send') %></button>
       </form>
     </div>
+
+    <%# ═════════ Ficha del cliente (panel lateral) ═════════ %>
+    <aside class="ficha-cli" id="ficha" aria-label="Ficha del cliente" hidden>
+      <div class="ficha-cli__cab">
+        <h2><%- icono('user') %>Ficha del cliente</h2>
+        <span class="ficha-cli__estado" id="fichaEstado" aria-live="polite"></span>
+        <button type="button" class="icono-btn" id="btnCerrarFicha" aria-label="Cerrar la ficha"><%- icono('x') %></button>
+      </div>
+
+      <div class="ficha-cli__cuerpo">
+        <label class="campo">
+          <span>Etapa</span>
+          <select data-ficha-campo="etapa" id="fichaEtapa">
+            <% etapas.forEach(e => { %><option value="<%= e.clave %>"><%= e.nombre %></option><% }) %>
+          </select>
+        </label>
+        <label class="campo" id="fichaMotivoCampo" hidden>
+          <span>¿Por qué se perdió?</span>
+          <select data-ficha-campo="motivo_perdida">
+            <option value="">Elegí un motivo</option>
+            <% motivos.forEach(m => { %><option value="<%= m %>"><%= m %></option><% }) %>
+          </select>
+        </label>
+        <label class="campo">
+          <span>Vehículo que le interesa</span>
+          <select data-ficha-campo="vehiculo_interes_id">
+            <option value="">Ninguno todavía</option>
+            <% vehiculos.forEach(v => { %><option value="<%= v.id %>"><%= v.anio %> <%= v.marca %> <%= v.modelo %><%= v.publicado ? '' : ' (oculto/vendido)' %></option><% }) %>
+          </select>
+        </label>
+        <label class="campo">
+          <span>Su usado para permuta <em>(marca, modelo, año, km)</em></span>
+          <input type="text" data-ficha-campo="permuta" maxlength="200" placeholder="Ej: Gol Trend 2018, 90.000 km">
+        </label>
+        <label class="check ficha-cli__check">
+          <input type="checkbox" data-ficha-campo="financiacion"> <span>Busca financiación</span>
+        </label>
+        <label class="campo">
+          <span>Etiquetas <em>(separadas por coma)</em></span>
+          <input type="text" data-ficha-campo="etiquetas" maxlength="255" placeholder="Ej: 0km, urgente, pick-up" list="etiquetasSugeridas">
+          <datalist id="etiquetasSugeridas"><option value="0km"><option value="usado"><option value="urgente"><option value="pick-up"><option value="suv"><option value="financiación"></datalist>
+        </label>
+        <label class="campo">
+          <span>Notas internas <em>(el cliente no las ve)</em></span>
+          <textarea data-ficha-campo="notas" rows="4" maxlength="5000" placeholder="Ej: quedó en venir el sábado con la esposa"></textarea>
+        </label>
+
+        <section class="ficha-cli__bloque">
+          <h3><%- icono('clock') %>Recordatorios</h3>
+          <ul class="recordatorios" id="fichaRecordatorios"></ul>
+          <form class="recordatorio-nuevo" id="formRecordatorio" autocomplete="off">
+            <input type="text" name="texto" maxlength="255" required placeholder="Ej: llamar para confirmar la visita" aria-label="Qué hay que hacer">
+            <div class="recordatorio-nuevo__fila">
+              <input type="datetime-local" name="fecha" required aria-label="Cuándo">
+              <button type="submit" class="btn btn--naranja btn--chico"><%- icono('plus') %>Agregar</button>
+            </div>
+            <div class="recordatorio-nuevo__rapidos">
+              <button type="button" class="chip-rapido" data-rapido="manana">Mañana 10:00</button>
+              <button type="button" class="chip-rapido" data-rapido="3dias">En 3 días</button>
+              <button type="button" class="chip-rapido" data-rapido="semana">En una semana</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="ficha-cli__bloque" id="fichaOtrasBloque" hidden>
+          <h3><%- icono('message-circle') %>También escribió por</h3>
+          <ul class="ficha-cli__otras" id="fichaOtras"></ul>
+        </section>
+
+        <% if (!esEmpleado) { %>
+          <section class="ficha-cli__bloque">
+            <h3><%- icono('badge-dollar-sign') %>Ventas</h3>
+            <ul class="ficha-cli__ventas" id="fichaVentas"></ul>
+            <a class="btn btn--verde btn--chico btn--bloque" id="fichaRegistrarVenta" href="/admin/ventas"><%- icono('check-circle') %>Registrar venta</a>
+          </section>
+        <% } %>
+      </div>
+    </aside>
   </section>
 </div>
 
 <%# Plantillas de íconos para el JS %>
-<% ['whatsapp', 'instagram', 'facebook', 'telegram', 'bot', 'user', 'alert', 'check-circle', 'clock', 'message-circle', 'zap', 'car', 'phone'].forEach(n => { %>
+<% ['whatsapp', 'instagram', 'facebook', 'telegram', 'bot', 'user', 'alert', 'check-circle', 'clock', 'message-circle', 'zap', 'car', 'phone', 'trash', 'tag'].forEach(n => { %>
   <template id="ico-<%= n %>"><%- icono(n) %></template>
 <% }) %>
 
@@ -133,4 +215,4 @@
   </div>
 </div>
 
-<%- include('../partials/admin-fin', { scriptAdmin: 'admin-mensajes' }) %>
+<%- include('../partials/admin-fin', { scriptAdmin: ['admin-mensajes', 'admin-ficha'] }) %>

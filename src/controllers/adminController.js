@@ -2,6 +2,8 @@ const { validationResult } = require("express-validator");
 const vehiculoService = require("../services/vehiculoService");
 const consultaService = require("../services/consultaService");
 const mensajeria = require("../services/mensajeriaService");
+const seguimiento = require("../services/seguimientoService");
+const ventaService = require("../services/ventaService");
 const db = require("../model/database/models");
 
 // Si el formulario vuelve con errores, se borran las fotos que se acababan de subir
@@ -37,12 +39,28 @@ module.exports = {
   // GET /admin
   async dashboard(req, res, next) {
     try {
-      const [stock, consultas, recientes] = await Promise.all([
+      const usuario = res.locals.usuario;
+      const [stock, consultas, recientes, sinRespuesta, sinSeguimiento, agenda, ventasMes] = await Promise.all([
         vehiculoService.resumen(),
         consultaService.contar(),
         consultaService.recientes(5),
+        seguimiento.sinRespuesta(usuario),
+        seguimiento.sinSeguimiento(usuario),
+        seguimiento.agenda(usuario, { dias: 0 }),
+        ventaService.listar({}),
       ]);
-      res.render("admin/dashboard", { titulo: "Resumen", seccion: "dashboard", stock, consultas, recientes });
+      res.render("admin/dashboard", {
+        titulo: "Resumen",
+        seccion: "dashboard",
+        stock,
+        consultas,
+        recientes,
+        sinRespuesta,
+        sinSeguimiento,
+        agenda,
+        ventasMes: ventasMes.totales,
+        horas: seguimiento.HORAS_SIN_RESPUESTA,
+      });
     } catch (error) {
       next(error);
     }
@@ -150,6 +168,11 @@ module.exports = {
       }
       const c = await consultaService.actualizar(Number(req.params.id), req.body);
       if (!c) return res.status(404).json({ ok: false, mensaje: "No se encontró la consulta" });
+      // Consulta respondida → el cliente pasa de "Nuevo" a "Contactado" en el seguimiento
+      if (c.contacto_id && c.estado !== "nueva") {
+        await seguimiento.marcarContactado(c.contacto_id);
+        await mensajeria.avisarCambio(c.contacto_id);
+      }
       res.json({ ok: true, estado: c.estado, nota: c.nota, nuevas: await consultaService.nuevas() });
     } catch (error) {
       next(error);

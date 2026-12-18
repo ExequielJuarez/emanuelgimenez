@@ -1,11 +1,14 @@
 // Un empleado solo puede usar:
-//   Mensajes (sus conversaciones asignadas), cambiar el estado de una consulta desde el chat
+//   Mensajes (sus conversaciones asignadas, con su ficha y recordatorios), Seguimiento,
+//   cambiar el estado de una consulta desde el chat
 //   y Mi cuenta (nombre y clave). Lo demás es para administradores.
 // Va después de soloAdmin, que ya cargó res.locals.usuario.
 const PERMITIDAS = [
   ["GET", /^\/mensajes$/],
   ["GET", /^\/api\/conversaciones$/],
-  ["*", /^\/api\/conversaciones\/\d+\/(mensajes|leido|bot)$/],
+  ["*", /^\/api\/conversaciones\/\d+\/(mensajes|leido|bot|ficha|recordatorios)$/],
+  ["*", /^\/api\/recordatorios\/\d+$/],
+  ["GET", /^\/seguimiento$/],
   ["PATCH", /^\/consultas\/\d+$/],
   ["GET", /^\/cuenta$/],
   ["POST", /^\/(clave|nombre)$/],

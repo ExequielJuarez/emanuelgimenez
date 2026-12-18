@@ -21,6 +21,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/base.js?v=<%= v %>"></script>
 <script src="/js/admin.js?v=<%= v %>"></script>
-<% if (locals.scriptAdmin) { %><script src="/js/<%= scriptAdmin %>.js?v=<%= v %>"></script><% } %>
+<%# scriptAdmin puede ser un nombre o una lista: 'admin-mensajes' o ['admin-mensajes', 'admin-ficha'] %>
+<% [].concat(locals.scriptAdmin || []).forEach(js => { %><script src="/js/<%= js %>.js?v=<%= v %>"></script><% }) %>
 </body>
 </html>

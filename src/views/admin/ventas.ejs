@@ -1,0 +1,154 @@
+<%- include('../partials/admin-inicio') %>
+<% const nombreMes = (m) => { const [a, n] = m.split('-').map(Number); const t = new Date(a, n - 1, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+   const fecha = (f) => new Date(f + 'T12:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+   const hoy = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+   const vendedorInicial = contacto && contacto.asignado_a ? contacto.asignado_a : usuario.id; %>
+
+<div class="adm-cab">
+  <div>
+    <h1>Ventas</h1>
+    <p>Cada venta cierra el seguimiento del cliente y suma a facturación, comisiones y conversión.</p>
+  </div>
+  <button type="button" class="btn btn--naranja" id="btnNuevaVenta" aria-expanded="<%= abrirFormulario %>" aria-controls="panelVenta"><%- icono('plus') %>Registrar venta</button>
+</div>
+
+<%# ── Formulario ── %>
+<section class="panel" id="panelVenta" <%= abrirFormulario ? '' : 'hidden' %>>
+  <h2 class="panel__titulo">Registrar venta<%= contacto ? ` de ${contacto.nombre || contacto.usuario || contacto.telefono}` : '' %></h2>
+  <form action="/admin/ventas" method="POST" class="venta-form" id="formVenta" autocomplete="off">
+    <% if (contacto) { %><input type="hidden" name="contacto_id" value="<%= contacto.id %>"><% } %>
+    <label class="campo">
+      <span>Cliente *</span>
+      <input type="text" name="cliente" required maxlength="120" value="<%= contacto ? (contacto.nombre || contacto.usuario || '') : '' %>" placeholder="Nombre del comprador">
+    </label>
+    <label class="campo">
+      <span>Vehículo vendido *</span>
+      <select name="vehiculo_id" id="ventaVehiculo">
+        <option value="">Otro (lo escribo abajo)</option>
+        <% vehiculos.forEach(v => { %><option value="<%= v.id %>" data-precio="<%= v.precio %>" <%= contacto && contacto.vehiculo_interes_id === v.id ? 'selected' : '' %>><%= v.anio %> <%= v.marca %> <%= v.modelo %><%= v.publicado ? '' : ' (oculto)' %></option><% }) %>
+      </select>
+    </label>
+    <label class="campo" id="ventaOtroCampo">
+      <span>Descripción del vehículo <em>(si no está en el stock)</em></span>
+      <input type="text" name="vehiculo" maxlength="160" placeholder="Ej: 2019 Ford Ranger XLT">
+    </label>
+    <label class="campo">
+      <span>Precio de venta *</span>
+      <input type="text" name="precio" id="ventaPrecio" required inputmode="decimal" placeholder="Ej: 46.500">
+    </label>
+    <label class="campo">
+      <span>Forma de pago *</span>
+      <select name="forma_pago" required>
+        <% Object.entries(formas).forEach(([k, t]) => { %><option value="<%= k %>"><%= t %></option><% }) %>
+      </select>
+    </label>
+    <label class="campo">
+      <span>Vendedor</span>
+      <select name="vendedor_id">
+        <option value="">Sin vendedor</option>
+        <% equipo.forEach(u => { %><option value="<%= u.id %>" <%= u.id === vendedorInicial ? 'selected' : '' %>><%= u.nombre %></option><% }) %>
+      </select>
+    </label>
+    <label class="campo">
+      <span>Comisión del vendedor <em>($, opcional)</em></span>
+      <input type="text" name="comision" inputmode="decimal" placeholder="Ej: 500">
+    </label>
+    <label class="campo">
+      <span>Fecha *</span>
+      <input type="date" name="fecha" required value="<%= hoy %>" max="<%= hoy %>">
+    </label>
+    <label class="campo campo--todo">
+      <span>Notas <em>(opcional)</em></span>
+      <input type="text" name="notas" maxlength="500" placeholder="Ej: entregó un Corolla 2019 + 12 cuotas">
+    </label>
+    <label class="check campo--todo" id="ventaOcultarCampo">
+      <input type="checkbox" name="ocultar" value="1" checked> <span>Sacar el vehículo de la web (ya no está disponible)</span>
+    </label>
+    <div class="venta-form__botones campo--todo">
+      <button type="button" class="btn btn--gris" id="btnCancelarVenta">Cancelar</button>
+      <button type="submit" class="btn btn--naranja"><%- icono('check-circle') %>Guardar venta</button>
+    </div>
+  </form>
+</section>
+
+<%# ── Filtros ── %>
+<form method="GET" class="ventas-filtros">
+  <label class="campo">
+    <span>Mes</span>
+    <input type="month" name="mes" value="<%= mes %>" onchange="this.form.submit()">
+  </label>
+  <label class="campo">
+    <span>Vendedor</span>
+    <select name="vendedor" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      <% equipo.forEach(u => { %><option value="<%= u.id %>" <%= String(u.id) === vendedor ? 'selected' : '' %>><%= u.nombre %></option><% }) %>
+    </select>
+  </label>
+</form>
+
+<section class="stats stats--3" aria-label="Totales de <%= nombreMes(mes) %>">
+  <div class="stat">
+    <span class="stat__icono stat__icono--verde"><%- icono('check-circle') %></span>
+    <span class="stat__dato"><strong><%= totales.cantidad %></strong>ventas en <%= nombreMes(mes).toLowerCase() %></span>
+  </div>
+  <div class="stat">
+    <span class="stat__icono stat__icono--azul"><%- icono('badge-dollar-sign') %></span>
+    <span class="stat__dato"><strong><%= formatoPrecio(totales.facturacion) %></strong>facturación</span>
+  </div>
+  <div class="stat">
+    <span class="stat__icono stat__icono--naranja"><%- icono('users') %></span>
+    <span class="stat__dato"><strong><%= formatoPrecio(totales.comisiones) %></strong>comisiones</span>
+  </div>
+</section>
+
+<div class="adm-grilla-2">
+  <section class="panel">
+    <div class="panel__cab"><h2>Ventas de <%= nombreMes(mes).toLowerCase() %></h2></div>
+    <% if (!ventas.length) { %>
+      <div class="vacio vacio--chico"><%- icono('badge-dollar-sign') %><p>No hay ventas registradas en este mes.</p></div>
+    <% } else { %>
+      <div class="tabla-envoltura">
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Cliente</th><th>Vehículo</th><th>Pago</th><th>Vendedor</th><th class="num">Precio</th><th class="num">Comisión</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+          <tbody>
+            <% ventas.forEach(v => { %>
+              <tr>
+                <td><%= fecha(v.fecha) %></td>
+                <td><% if (v.contacto_id) { %><a href="/admin/mensajes?c=<%= v.contacto_id %>" class="link-azul"><%= v.cliente %></a><% } else { %><%= v.cliente %><% } %><% if (v.notas) { %><small class="tabla__nota"><%= v.notas %></small><% } %></td>
+                <td><%= v.vehiculo %></td>
+                <td><%= formas[v.forma_pago] %></td>
+                <td><%= v.vendedor ? v.vendedor.nombre : '—' %></td>
+                <td class="num"><strong><%= formatoPrecio(v.precio) %></strong></td>
+                <td class="num"><%= v.comision ? formatoPrecio(v.comision) : '—' %></td>
+                <td>
+                  <form action="/admin/ventas/<%= v.id %>?_method=DELETE" method="POST" data-confirmar="Se va a borrar la venta de <%= v.vehiculo %> a <%= v.cliente %>.">
+                    <button type="submit" class="icono-btn icono-btn--peligro" aria-label="Borrar venta"><%- icono('trash') %></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <div class="panel__cab"><h2>Comisiones por vendedor</h2></div>
+    <% if (!porVendedor.length) { %>
+      <p class="panel__ayuda" style="margin:0">Cuando registres ventas, acá ves cuánto vendió y cuánto cobra cada uno.</p>
+    <% } else { %>
+      <ul class="por-vendedor">
+        <% porVendedor.forEach(p => { %>
+          <li>
+            <strong><%= p.nombre %></strong>
+            <span><%= p.cantidad %> venta<%= p.cantidad === 1 ? '' : 's' %> · <%= formatoPrecio(p.facturacion) %></span>
+            <b><%= formatoPrecio(p.comisiones) %></b>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+</div>
+
+<%- include('../partials/admin-fin', { scriptAdmin: 'admin-ventas' }) %>

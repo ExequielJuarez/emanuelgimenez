@@ -28,6 +28,9 @@ function aConversacion(c) {
     canal: o.canal ? { id: o.canal.id, tipo: o.canal.tipo, nombre: o.canal.nombre, estado: o.canal.estado } : null,
     // Empleado que atiende la conversación (null = sin asignar)
     asignado: o.asignado_a ? { id: o.asignado_a, nombre: o.asignado?.nombre || "" } : null,
+    // Seguimiento: etapa del embudo y etiquetas
+    etapa: o.etapa || "nuevo",
+    etiquetas: String(o.etiquetas || "").split(",").filter(Boolean),
   };
 }
 
@@ -100,6 +103,13 @@ module.exports = {
       order: [["rol", "DESC"], ["nombre", "ASC"]],
     });
     return lista.map((u) => u.get({ plain: true }));
+  },
+
+  // Avisa a los paneles abiertos que cambió algo de la conversación (etapa, etiquetas…)
+  async avisarCambio(contactoId) {
+    const conversacion = await this.conversacion(contactoId);
+    if (conversacion) await avisar("asignada", { conversacion }, conversacion.asignado?.id);
+    return conversacion;
   },
 
   // Asigna la conversación a un empleado (o la deja sin asignar con null)
@@ -229,7 +239,9 @@ module.exports = {
     await contacto.update(cambios);
 
     // Si responde una persona, el bot se pausa un rato en esa conversación
+    // y el cliente pasa de "Nuevo" a "Contactado"
     if (autor === "agente") {
+      await db.Contacto.update({ etapa: "contactado", etapa_en: new Date() }, { where: { id: contacto.id, etapa: "nuevo" } });
       const minutos = await chatbotService.pausaPara(canal);
       if (minutos) await this.pausarBot(contacto.id, minutos, { avisar: false });
     }
