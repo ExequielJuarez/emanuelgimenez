@@ -34,7 +34,8 @@ const NOMBRE_RED = { facebook: "Facebook", instagram: "Instagram", whatsapp: "Wh
 // Cuentas de Facebook, Instagram y WhatsApp conectadas en Zernio
 // Todas las cuentas que ve la API key (solo las del workspace de Zernio donde se creó la key)
 async function todas(apiKey) {
-  const r = await api(apiKey, "accounts?limit=100&excludeHidden=true");
+  // includeSandbox: también trae el WhatsApp de prueba de Zernio (número compartido) si está activo
+  const r = await api(apiKey, "accounts?limit=100&excludeHidden=true&includeSandbox=true");
   return r.accounts || [];
 }
 
