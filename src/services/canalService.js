@@ -57,6 +57,9 @@ module.exports = {
       const v = String(valores[f.clave] ?? "").trim();
       cred[f.clave] = !v || v.startsWith("••") ? anterior[f.clave] || "" : v;
     }
+    // Zernio: si cambia la API key (otra cuenta de Zernio), el webhook estrena secreto.
+    // Así lo que mande la cuenta anterior ya no pasa la firma y se rechaza.
+    if (canal.tipo === "zernio" && anterior.apiKey && cred.apiKey !== anterior.apiKey) delete cred.webhookSecret;
     await canal.update({
       nombre: String(nombre || "").trim().slice(0, 80) || canal.nombre,
       credenciales: cifrar(cred),
