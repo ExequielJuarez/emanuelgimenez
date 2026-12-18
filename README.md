@@ -39,19 +39,21 @@ MySQL: canal · contacto · mensaje · chatbot · chatbot_regla   (database/mens
   Cuando responde una persona, el bot se pausa en esa conversación. Se prueba desde el mismo editor.
 - **Simular**: botón en la bandeja para hacer de cliente y probar todo sin conectar nada.
 
-### Facebook e Instagram con Zernio (sin la revisión de Meta)
+### Facebook, Instagram y WhatsApp con Zernio (sin la revisión de Meta)
 
 [Zernio](https://zernio.com) es una API que ya tiene aprobados los permisos de Meta: conectás ahí tu página
-de Facebook y tu Instagram, y te puede escribir **cualquier persona**, sin porfolio ni revisión.
-**Las 2 primeras cuentas conectadas son gratis** (Facebook + Instagram = 2) y los mensajes recibidos no se cobran.
+de Facebook, tu Instagram y tu WhatsApp, y te puede escribir **cualquier persona**, sin porfolio ni revisión.
+**Las 2 primeras cuentas conectadas son gratis** (Facebook + Instagram = 2; WhatsApp sería la 3.ª, paga) y los
+mensajes recibidos no se cobran.
 
-1. En zernio.com: **Accounts → Connect** → tu página de Facebook y tu Instagram.
+1. En zernio.com: **Accounts → Connect** → tu página de Facebook, tu Instagram y tu WhatsApp.
 2. **Settings → API Keys** → creá una key (`sk_…`).
 3. En el panel: **Canales → Zernio** → pegá la key → **Guardar y conectar**. El panel crea solo el webhook
    en Zernio (`APP_URL/webhooks/zernio/:id`, firmado con HMAC-SHA256). Necesita `APP_URL` con https.
 
-Los mensajes llegan a **Mensajes** con su red (Messenger / Instagram), se responden desde el panel y el chatbot
-funciona igual. Fuera de las 24 h, una respuesta escrita por una persona sale con la etiqueta `HUMAN_AGENT` (hasta 7 días).
+Los mensajes llegan a **Mensajes** con su red (Messenger / Instagram / WhatsApp), se responden desde el panel y el
+chatbot funciona igual. Fuera de las 24 h: en Facebook e Instagram, una respuesta escrita por una persona sale con la
+etiqueta `HUMAN_AGENT` (hasta 7 días); en WhatsApp solo se puede escribir con una plantilla aprobada por Meta.
 
 ### Conectar las plataformas
 

@@ -1,5 +1,5 @@
 // Zernio (https://zernio.com): API unificada que ya tiene los permisos de Meta.
-// Conectás tu página de Facebook y tu Instagram en Zernio, pegás la API key acá
+// Conectás tu página de Facebook, tu Instagram y tu WhatsApp en Zernio, pegás la API key acá
 // y los mensajes de cualquier persona llegan a la bandeja (y se responden desde el panel).
 // Las 2 primeras cuentas conectadas en Zernio son gratis.
 //
@@ -27,16 +27,20 @@ async function api(apiKey, ruta, { metodo = "GET", datos } = {}) {
   return json;
 }
 
-// Cuentas de Facebook e Instagram conectadas en Zernio
+// Redes que se reciben por Zernio
+const REDES = ["facebook", "instagram", "whatsapp"];
+const NOMBRE_RED = { facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp" };
+
+// Cuentas de Facebook, Instagram y WhatsApp conectadas en Zernio
 async function cuentas(apiKey) {
   const r = await api(apiKey, "accounts?limit=100");
   return (r.accounts || [])
-    .filter((c) => ["facebook", "instagram"].includes(String(c.platform).toLowerCase()))
+    .filter((c) => REDES.includes(String(c.platform).toLowerCase()))
     .filter((c) => c.isActive !== false && String(c.status || "connected") !== "disconnected")
     .map((c) => ({
       id: c._id || c.id,
       red: String(c.platform).toLowerCase(),
-      nombre: c.displayName || c.metadata?.selectedPageName || c.username || c._id,
+      nombre: c.displayName || c.metadata?.selectedPageName || c.metadata?.phoneNumber || c.username || c._id,
       usuario: c.username || null,
       reconectar: !!c.needsReconnection,
     }));
@@ -58,18 +62,23 @@ function parsear(cuerpo) {
   const cuenta = cuerpo.account?.accountId || cuerpo.account?.id || m.accountId;
   const conversacion = cuerpo.conversation?.id || m.conversationId;
   const red = String(m.platform || cuerpo.account?.platform || "").toLowerCase();
-  if (!cuenta || !conversacion || !["facebook", "instagram"].includes(red)) return null;
+  if (!cuenta || !conversacion || !REDES.includes(red)) return null;
   // Otra app maneja ese hilo (standby): no se procesa
   if (m.metadata?.standby) return null;
 
   const adj = (m.attachments || [])[0];
   const tipo = m.text ? "texto" : TIPOS[String(adj?.type || "").toLowerCase()] || "otro";
+  const saliente = String(m.direction).toLowerCase() === "outgoing";
+  const s = m.sender || {};
+  // En WhatsApp el cliente se identifica por su número (no tiene @usuario)
+  const telefono = red === "whatsapp" ? String(s.phone || s.phoneNumber || s.username || s.id || "").replace(/[^\d+]/g, "") || null : null;
   return {
-    saliente: String(m.direction).toLowerCase() === "outgoing",
+    saliente,
     contacto: {
       externo_id: `${cuenta}:${conversacion}`,
-      nombre: m.direction === "outgoing" ? null : m.sender?.name || m.sender?.username || null,
-      usuario: m.direction === "outgoing" ? null : m.sender?.username || null,
+      nombre: saliente ? null : s.name || (red === "whatsapp" ? telefono : s.username) || null,
+      usuario: saliente || red === "whatsapp" ? null : s.username || null,
+      telefono: saliente ? null : telefono,
       origen: red,
     },
     mensaje: {
@@ -93,7 +102,7 @@ function firmaValida(rawBody, firma, secreto) {
 
 module.exports = {
   tipo: "zernio",
-  nombre: "Zernio (Facebook e Instagram)",
+  nombre: "Zernio (Facebook, Instagram y WhatsApp)",
   webhook: "zernio",
   campos: [{ clave: "apiKey", etiqueta: "API key de Zernio", ayuda: "Zernio → Settings → API Keys (empieza con sk_)", secreto: true }],
   identificador: () => null,
@@ -103,14 +112,15 @@ module.exports = {
 
   async probar(cred) {
     const lista = await cuentas(cred.apiKey);
-    if (!lista.length) throw new Error("La API key funciona, pero no hay Facebook ni Instagram conectados en Zernio (Accounts → Connect)");
+    if (!lista.length) throw new Error("La API key funciona, pero no hay Facebook, Instagram ni WhatsApp conectados en Zernio (Accounts → Connect)");
     const avisos = lista.filter((c) => c.reconectar).map((c) => c.nombre);
-    const texto = lista.map((c) => `${c.red === "instagram" ? "Instagram" : "Facebook"}: ${c.usuario ? "@" + c.usuario : c.nombre}`).join(" · ");
+    const texto = lista.map((c) => `${NOMBRE_RED[c.red]}: ${c.usuario && c.red !== "whatsapp" ? "@" + c.usuario : c.nombre}`).join(" · ");
     return avisos.length ? `${texto} (⚠️ reconectá en Zernio: ${avisos.join(", ")})` : texto;
   },
 
-  // Responder una conversación. Fuera de las 24 h, si responde una persona,
-  // Meta permite hasta 7 días con la etiqueta HUMAN_AGENT.
+  // Responder una conversación. Fuera de las 24 h:
+  //   Facebook / Instagram → si responde una persona, Meta permite hasta 7 días con la etiqueta HUMAN_AGENT.
+  //   WhatsApp → solo con una plantilla aprobada por Meta (no se puede responder texto libre).
   async enviar(cred, contacto, texto, { autor } = {}) {
     const { cuenta, conversacion } = separar(contacto.externo_id);
     if (!cuenta) throw new Error("Conversación de Zernio sin cuenta asociada");
@@ -120,6 +130,9 @@ module.exports = {
       return { externo_id: r.data?.messageId || null };
     } catch (e) {
       const ventana = /24|window|ventana|outside|allowed/i.test(e.message);
+      if (ventana && contacto.origen === "whatsapp") {
+        throw new Error("WhatsApp: pasaron más de 24 h desde el último mensaje del cliente. Solo se le puede escribir con una plantilla aprobada (o esperar a que vuelva a escribir).");
+      }
       if (!ventana || autor !== "agente") throw e;
       const r = await api(cred.apiKey, ruta, {
         metodo: "POST",

@@ -149,6 +149,7 @@ module.exports = {
     const extra = {};
     if (n.contacto.origen && n.contacto.origen !== contacto.origen) extra.origen = n.contacto.origen;
     if (n.contacto.usuario && !contacto.usuario) extra.usuario = n.contacto.usuario;
+    if (n.contacto.telefono && !contacto.telefono) extra.telefono = n.contacto.telefono;
     if (Object.keys(extra).length) await contacto.update(extra);
 
     // Si la plataforma no mandó el nombre, se intenta pedir el perfil (Facebook / Instagram)
