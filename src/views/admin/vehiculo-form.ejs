@@ -118,10 +118,10 @@
       <section class="panel">
         <h2 class="panel__titulo">Precio y publicación</h2>
         <label class="<%= clase('precio') %>">
-          <span>Precio contado *</span>
+          <span>Precio contado (USD) <em>(vacío o 0 = "Consultar precio")</em></span>
           <span class="campo-precio">
-            <span aria-hidden="true">$</span>
-            <input type="text" name="precio" value="<%= numero(v.precio) %>" inputmode="numeric" data-miles required placeholder="46.500">
+            <span aria-hidden="true">USD</span>
+            <input type="text" name="precio" value="<%= Number(v.precio) > 0 ? numero(v.precio) : '' %>" inputmode="numeric" data-miles placeholder="Consultar precio">
           </span>
           <%- err('precio') %>
         </label>

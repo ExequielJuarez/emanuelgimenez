@@ -146,6 +146,19 @@
     });
   }
 
+  // Vehículos: mostrar el panel "Importar Excel" y el nombre del archivo elegido
+  const btnImportar = $("#btnImportar");
+  if (btnImportar) {
+    btnImportar.addEventListener("click", () => {
+      const panel = $("#panelImportar");
+      panel.hidden = !panel.hidden;
+      btnImportar.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+    $("#campoExcel")?.addEventListener("change", (e) => {
+      $("#nombreExcel").textContent = e.target.files[0]?.name || "Elegir el Excel (.xlsx)";
+    });
+  }
+
   // Recordatorios vencidos o de hoy (número en "Seguimiento")
   function contadorRecordatorios(n) {
     $$("[data-contador-recordatorios]").forEach((el) => {

@@ -5,8 +5,29 @@
     <h1>Vehículos</h1>
     <p><%= stock.publicados %> publicados &bull; <%= stock.destacados %> destacados &bull; <%= stock.ocultos %> ocultos</p>
   </div>
-  <a href="/admin/vehiculos/nuevo" class="btn btn--naranja"><%- icono('plus') %>Nuevo vehículo</a>
+  <div class="adm-cab__botones">
+    <button type="button" class="btn btn--gris" id="btnImportar" aria-expanded="false" aria-controls="panelImportar"><%- icono('upload') %>Importar Excel</button>
+    <a href="/admin/vehiculos/nuevo" class="btn btn--naranja"><%- icono('plus') %>Nuevo vehículo</a>
+  </div>
 </div>
+
+<%# Importar el stock desde el Excel (hojas "0 KM" y "Usados", columnas MARCA y MODELO / VERSIÓN) %>
+<section class="panel importar" id="panelImportar" hidden>
+  <h2 class="panel__titulo">Importar stock desde Excel</h2>
+  <p class="panel__ayuda">El Excel tiene que tener las columnas <strong>MARCA</strong> y <strong>MODELO / VERSIÓN</strong> (en los usados, el año dentro del modelo, por ejemplo "Kicks 2019"). Si además trae AÑO, KM o PRECIO, también se usan. Los que ya están cargados no se duplican.</p>
+  <form action="/admin/vehiculos/importar" method="POST" enctype="multipart/form-data" class="importar__form">
+    <label class="subir importar__archivo">
+      <input type="file" name="excel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required id="campoExcel">
+      <%- icono('upload') %>
+      <strong id="nombreExcel">Elegir el Excel (.xlsx)</strong>
+    </label>
+    <div class="importar__opciones">
+      <label class="check"><input type="checkbox" name="publicar" value="1" checked> <span>Publicar en la web los nuevos (con "Consultar precio" hasta que les pongas precio)</span></label>
+      <label class="check"><input type="checkbox" name="reemplazar" value="1"> <span>Ocultar de la web los vehículos que ya no están en el Excel (no se borra nada)</span></label>
+    </div>
+    <button type="submit" class="btn btn--naranja"><%- icono('upload') %>Importar</button>
+  </form>
+</section>
 
 <form class="adm-filtros" method="GET" action="/admin/vehiculos" role="search">
   <label class="adm-buscar">
@@ -44,8 +65,11 @@
             <span class="sobretitulo"><%= v.marca %> &bull; <%= v.segmento %></span>
             <strong><%= v.modelo %></strong>
           </a>
-          <span class="auto__datos"><%= v.anio %> &bull; <%= formatoKm(v.km) %> &bull; <%= v.condicion %></span>
-          <span class="auto__precio"><%= formatoPrecio(v.precio) %></span>
+          <span class="auto__datos"><%= v.anio %> &bull; <%= v.condicion === '0km' ? '0 km' : (v.km ? formatoKm(v.km) : 'km sin cargar') %> &bull; <%= v.condicion %></span>
+          <span class="auto__precio"><%= formatoPrecioAuto(v.precio) %></span>
+          <%# Lo que falta completar (por ejemplo, después de importar el Excel) %>
+          <% const falta = [!Number(v.precio) && 'precio', !v.imagenes.length && 'fotos', v.condicion !== '0km' && !v.km && 'km'].filter(Boolean); %>
+          <% if (falta.length) { %><span class="auto__falta"><%- icono('alert') %>Falta: <%= falta.join(', ') %></span><% } %>
         </div>
         <div class="auto__switches">
           <button type="button" class="switch" role="switch" aria-checked="<%= v.publicado %>" data-alternar="publicado">

@@ -2,7 +2,8 @@ const fs = require("fs/promises");
 const path = require("path");
 const { Op } = require("sequelize");
 const db = require("../model/database/models");
-const { precio, km } = require("../helpers/formato");
+const { precio, precioAuto, km } = require("../helpers/formato");
+const { whatsapp, nombre: nombreConcesionaria } = require("../helpers/concesionaria");
 
 const MAX_IMAGENES = 10;
 const SIN_FOTO = "/img/sin-foto.svg";
@@ -120,13 +121,15 @@ module.exports = {
         titulo: `${v.marca} ${v.modelo}`,
         etiqueta: `${v.anio} • ${v.condicion}`,
         sub: `${v.segmento} • Unidad verificada`,
-        precio: precio(v.precio),
-        km: km(v.km),
+        precio: precioAuto(v.precio),
+        km: v.condicion === "0km" ? "0 km" : Number(v.km) > 0 ? km(v.km) : "A confirmar",
         transmision: v.transmision,
         combustible: v.combustible,
         descripcion: v.descripcion || "",
         imagenes: v.imagenes.length ? v.imagenes.map((i) => i.url) : [SIN_FOTO],
-        motivo: `${v.anio} ${v.marca} ${v.modelo} (${precio(v.precio)})`,
+        motivo: `${v.anio} ${v.marca} ${v.modelo}${Number(v.precio) > 0 ? ` (${precio(v.precio)})` : ""}`,
+        // WhatsApp directo con el mensaje armado
+        whatsapp: whatsapp(`Hola ${nombreConcesionaria}! Me interesa el ${v.marca} ${v.modelo} ${v.anio}. ¿Sigue disponible?`),
       };
     }
     return fichas;

@@ -9,7 +9,25 @@
     $$("[data-video-fondo]").forEach((v) => { v.removeAttribute("autoplay"); v.pause(); });
   }
 
-  // ═════════ CARRUSEL DE DESTACADOS ═════════
+  // ═════════ DESTACADA DE LA SEMANA: fotos con contador "01 / 03" ═════════
+  const fotosDestacada = $("#destacadaFotos");
+  if (fotosDestacada) {
+    const total = fotosDestacada.children.length;
+    const numero = $("#destacadaN");
+    const actual = () => Math.round(fotosDestacada.scrollLeft / Math.max(1, fotosDestacada.clientWidth));
+    const ir = (i) => fotosDestacada.scrollTo({ left: ((i + total) % total) * fotosDestacada.clientWidth, behavior: "smooth" });
+    let espera;
+    fotosDestacada.addEventListener("scroll", () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => { if (numero) numero.textContent = String(actual() + 1).padStart(2, "0"); }, 60);
+    }, { passive: true });
+    $$("[data-destacada]").forEach((b) => b.addEventListener("click", () => ir(actual() + Number(b.dataset.destacada))));
+    fotosDestacada.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); ir(actual() + (e.key === "ArrowRight" ? 1 : -1)); }
+    });
+  }
+
+  // ═════════ MÁS EN STOCK (carrusel) ═════════
   const carrusel = $("#carrusel");
   const flechas = $$("[data-carrusel]");
   // Avanza de a una tarjeta en el celular y de a una "pantalla" en PC

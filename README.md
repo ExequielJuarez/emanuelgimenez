@@ -119,6 +119,19 @@ contacto y el estado. Se responde por WhatsApp o llamando (no se puede contestar
 Cambiar la clave (o crear otro admin) desde la consola: `npm run admin:clave -- admin NuevaClave123`
 (también se puede desde el panel → Mi cuenta).
 
+## Stock desde Excel
+
+El stock real se carga desde el Excel de la concesionaria (hojas **0 KM** y **Usados**, columnas **MARCA** y
+**MODELO / VERSIÓN**; en los usados el año va dentro del modelo, ej. "Kicks 2019", y el color después de un guion).
+Si el Excel trae AÑO, KM, PRECIO, COMBUSTIBLE, TRANSMISIÓN o COLOR, también se usan.
+
+- Panel: **Vehículos → Importar Excel** (opción de ocultar los que ya no están en el Excel).
+- Consola: `npm run db:stock -- "Stock excel 0KM - USADOS.xlsx"` (`--reemplazar` · `--sin-publicar`).
+
+No duplica: importar el mismo Excel dos veces no agrega nada. Lo que el Excel no trae (precio, km, fotos) se completa
+en el panel; mientras el precio esté en 0 la web muestra **"Consultar precio"**. Los que vienen sin año quedan ocultos
+hasta completarlo. En la lista del panel cada vehículo dice qué le falta.
+
 ## Fotos de clientes
 
 La sección "Familias que confían en nosotros" va al final del inicio y **solo se muestra si hay fotos**.

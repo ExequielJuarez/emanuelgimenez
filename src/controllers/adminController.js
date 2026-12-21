@@ -4,6 +4,7 @@ const consultaService = require("../services/consultaService");
 const mensajeria = require("../services/mensajeriaService");
 const seguimiento = require("../services/seguimientoService");
 const ventaService = require("../services/ventaService");
+const stockExcel = require("../services/stockExcelService");
 const db = require("../model/database/models");
 
 // Si el formulario vuelve con errores, se borran las fotos que se acababan de subir
@@ -151,6 +152,31 @@ module.exports = {
       req.session.flash = ok ? "Vehículo eliminado." : "No se encontró el vehículo.";
       res.redirect("/admin/vehiculos");
     } catch (error) {
+      next(error);
+    }
+  },
+
+  // POST /admin/vehiculos/importar → carga el stock desde el Excel
+  async importarExcel(req, res, next) {
+    try {
+      if (!req.file) {
+        req.session.flash = "Elegí el archivo de Excel con el stock.";
+        req.session.flashTipo = "error";
+        return res.redirect("/admin/vehiculos");
+      }
+      const r = await stockExcel.importar(req.file.buffer, { publicar: req.body.publicar === "1", reemplazar: req.body.reemplazar === "1" });
+      const partes = [`Excel importado: ${r.nuevos} vehículo(s) nuevo(s)`];
+      if (r.yaEstaban) partes.push(`${r.yaEstaban} ya estaban cargados`);
+      if (r.ocultados) partes.push(`${r.ocultados} ocultado(s) porque ya no están en el Excel`);
+      if (r.sinAnio.length) partes.push(`${r.sinAnio.length} sin año quedaron ocultos (completalo y publicalos)`);
+      req.session.flash = partes.join(" · ") + ". Cargales precio, kilómetros y fotos.";
+      res.redirect(r.sinAnio.length ? "/admin/vehiculos?estado=ocultos" : "/admin/vehiculos");
+    } catch (error) {
+      if (/Excel|xlsx|vehículos/.test(error.message)) {
+        req.session.flash = error.message;
+        req.session.flashTipo = "error";
+        return res.redirect("/admin/vehiculos");
+      }
       next(error);
     }
   },

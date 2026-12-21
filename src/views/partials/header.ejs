@@ -3,7 +3,7 @@
    // Menú: en el inicio se marca la sección visible; en /vehiculos queda marcado "Vehículos"
    const menu = [
      ['/#inicio', 'Inicio'],
-     ['/#destacados', 'Destacados'],
+     ['/#destacada', 'Destacada'],
      ['/vehiculos', 'Vehículos'],
      ['/#financiacion', 'Financiación'],
      ['/#nosotros', 'Nosotros'],
@@ -22,9 +22,9 @@
     </nav>
 
     <div class="header__acciones">
-      <button type="button" class="btn btn--naranja btn--pildora header__asesor" data-asesor="Asesoramiento Comercial">
-        <%- icono('message-circle') %><span>Consultar<span class="header__asesor-extra"> con asesor</span></span>
-      </button>
+      <a href="<%= concesionaria.whatsapp() %>" target="_blank" rel="noopener" class="btn btn--naranja header__wa" aria-label="Escribinos por WhatsApp">
+        <%- icono('whatsapp') %><span>WhatsApp</span>
+      </a>
       <button type="button" class="icono-btn header__menu-btn" id="btnMenu" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer">
         <%- icono('menu') %>
       </button>

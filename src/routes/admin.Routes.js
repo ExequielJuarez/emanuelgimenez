@@ -7,6 +7,7 @@ const soloEmpleadoPermitido = require("../middlewares/soloEmpleadoPermitido");
 const soloInvitados = require("../middlewares/soloInvitados");
 const limiteLogin = require("../middlewares/limiteLogin");
 const subirImagenes = require("../middlewares/subirImagenes");
+const subirExcel = require("../middlewares/subirExcel");
 const vehiculoValidator = require("../validations/vehiculoValidator");
 const auth = require("../controllers/authController");
 const admin = require("../controllers/adminController");
@@ -57,6 +58,7 @@ router.get("/", admin.dashboard);
 // ── Vehículos ──────────────────────────────────────────────
 router.get("/vehiculos", admin.vehiculos);
 router.get("/vehiculos/nuevo", admin.nuevo);
+router.post("/vehiculos/importar", subirExcel, admin.importarExcel);
 router.post("/vehiculos", subirImagenes, vehiculoValidator, admin.crear);
 router.get("/vehiculos/:id/editar", admin.editar);
 router.put("/vehiculos/:id", subirImagenes, vehiculoValidator, admin.actualizar);

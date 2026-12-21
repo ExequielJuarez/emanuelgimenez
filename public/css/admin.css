@@ -484,7 +484,7 @@ a.stat:active { transform: scale(0.99); }
 
 .campo-precio { position: relative; display: block; }
 .campo-precio > span { position: absolute; left: 0.875rem; top: 50%; transform: translateY(-50%); font-weight: 800; color: var(--naranja); pointer-events: none; }
-.campo-precio input { padding-left: 1.875rem !important; font-family: var(--fuente-racing); font-weight: 800; font-size: 1.25rem !important; color: var(--azul-oscuro); }
+.campo-precio input { padding-left: 3.25rem !important; font-family: var(--fuente-racing); font-weight: 800; font-size: 1.25rem !important; color: var(--azul-oscuro); }
 
 .campo-clave { position: relative; display: block; }
 .campo-clave input { padding-right: 3rem; }
@@ -957,3 +957,13 @@ a.stat:active { transform: scale(0.99); }
 
 /* Resumen: "Para atender ahora" */
 .resumen-alertas { margin-top: 1rem; border-color: #fed7aa; }
+
+/* ═════════ IMPORTAR STOCK DESDE EXCEL ═════════ */
+.adm-cab__botones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.importar { margin-bottom: 1rem; }
+.importar__form { display: grid; gap: 0.875rem; }
+@media (min-width: 900px) { .importar__form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; } }
+.importar__archivo { min-height: 5rem; }
+.importar__opciones { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8125rem; }
+.auto__falta { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.25rem; padding: 0.1rem 0.5rem; border-radius: 9999px; background: #fff7ed; color: var(--naranja-oscuro); font-size: 0.6875rem; font-weight: 700; width: fit-content; }
+.auto__falta .icono { width: 0.8rem; height: 0.8rem; }

@@ -20,10 +20,9 @@ module.exports = [
     .custom((v) => v === "" || Number(v) <= 2000000).withMessage("Revisá los kilómetros"),
   body("transmision").isIn(["Automática", "Manual"]).withMessage("Elegí la transmisión"),
   body("combustible").isIn(["Nafta", "Diésel", "Híbrido", "Eléctrico", "GNC"]).withMessage("Elegí el combustible"),
+  // Vacío o 0 = "Consultar precio" en la web
   body("precio")
-    .customSanitizer(numero)
-    .notEmpty().withMessage("Poné el precio")
-    .bail()
-    .isInt({ min: 1, max: 9999999999 }).withMessage("Revisá el precio"),
+    .customSanitizer((v) => numero(v) || "0")
+    .isInt({ min: 0, max: 9999999999 }).withMessage("Revisá el precio"),
   body("descripcion").optional({ values: "falsy" }).trim().isLength({ max: 2000 }).withMessage("Máximo 2000 caracteres"),
 ];

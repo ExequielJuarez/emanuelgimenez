@@ -1,49 +1,48 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
 
-<%# ═════════ Catálogo completo: filtros (al costado en PC, arriba en celular) + unidades por categoría ═════════ %>
-<section class="catalogo-cab">
+<%# ═════════ Catálogo: "Encontrá tu auto." · buscador + filtros · pestañas por categoría · grilla ═════════ %>
+<section class="cat-cab">
   <div class="contenedor">
-    <span class="sobretitulo sobretitulo--naranja">Stock actualizado</span>
-    <h1 class="titulo-seccion">Vehículos disponibles</h1>
-    <p class="seccion__bajada">Todas las unidades verificadas, listas para transferir. Financiación y permuta en todas.</p>
+    <h1 class="cat-titulo">Encontrá tu auto<span>.</span></h1>
+
+    <form class="cat-buscador" role="search" onsubmit="return false">
+      <label class="cat-buscador__campo">
+        <%- icono('search') %>
+        <span class="sr-only">Buscar por marca o modelo</span>
+        <input type="search" id="fBuscar" placeholder="Marca o modelo" value="<%= busquedaInicial %>" autocomplete="off" enterkeyhint="search">
+      </label>
+      <button type="button" class="cat-buscador__filtros" id="btnFiltros" aria-expanded="false" aria-controls="panelFiltros">
+        <%- icono('sliders') %><span>Filtros</span><b class="cat-buscador__n" id="contadorFiltros" hidden></b>
+      </button>
+    </form>
+
+    <nav class="cat-tabs" aria-label="Categorías">
+      <button type="button" class="cat-tab activo" data-cat="">Todos</button>
+      <% categorias.forEach(cat => { %>
+        <button type="button" class="cat-tab" data-cat="<%= cat.clave %>"><%= cat.nombre %></button>
+      <% }) %>
+    </nav>
   </div>
 </section>
 
 <div class="contenedor catalogo" id="catalogo" data-categoria="<%= categoriaInicial %>">
-  <%# ── Filtros ── %>
-  <aside class="filtros-cat" aria-label="Filtros">
-    <div class="filtros-cat__barra">
-      <button type="button" class="filtros-cat__toggle" id="btnFiltros" aria-expanded="false" aria-controls="panelFiltros">
-        <%- icono('sliders', 'icono--naranja') %><span>Filtros</span><b class="filtros-cat__n" id="contadorFiltros" hidden></b><%- icono('chevron-down', 'filtros-cat__chevron') %>
-      </button>
-      <label class="orden orden--celu">
-        <span class="sr-only">Ordenar por</span>
-        <select data-ordenar aria-label="Ordenar por"></select>
-      </label>
+  <%# ── Filtros (en el celular se abren desde abajo; en PC, debajo del buscador) ── %>
+  <div class="cat-panel-fondo" id="panelFondo" hidden></div>
+  <section class="cat-panel" id="panelFiltros" aria-label="Filtros" hidden>
+    <div class="cat-panel__cab">
+      <h2><%- icono('sliders') %>Filtros</h2>
+      <button type="button" class="cat-panel__limpiar" data-limpiar>Limpiar</button>
+      <button type="button" class="icono-btn cat-panel__cerrar" id="btnCerrarFiltros" aria-label="Cerrar filtros"><%- icono('x') %></button>
     </div>
 
-    <div class="filtros-cat__panel" id="panelFiltros">
-      <div class="filtros-cat__cab">
-        <h2><%- icono('sliders') %>Filtros</h2>
-        <button type="button" class="filtros-cat__limpiar" data-limpiar>Limpiar filtros</button>
-      </div>
-
+    <div class="cat-panel__cuerpo">
       <div class="filtro">
-        <label class="filtro__titulo" for="fBuscar">Buscar unidad</label>
-        <div class="filtro__buscar">
-          <%- icono('search') %>
-          <input type="search" id="fBuscar" placeholder="Ej. Hilux, Corolla, Amarok..." autocomplete="off" enterkeyhint="search">
-        </div>
-      </div>
-
-      <div class="filtro">
-        <span class="filtro__titulo">Categoría</span>
-        <div class="filtro__lista" role="group" aria-label="Categoría">
-          <button type="button" class="opcion-cat activo" data-cat="">Todas las categorías<b><%= vehiculos.length %></b></button>
-          <% categorias.forEach(cat => { %>
-            <button type="button" class="opcion-cat" data-cat="<%= cat.clave %>"><%= cat.nombre %><b><%= cat.cantidad %></b></button>
-          <% }) %>
+        <span class="filtro__titulo">Condición</span>
+        <div class="filtro__chips filtro__chips--3" role="group" aria-label="Condición">
+          <button type="button" class="chip-filtro activo" data-cond="">Todos</button>
+          <button type="button" class="chip-filtro" data-cond="0km">0 km (<%= ceroKm %>)</button>
+          <button type="button" class="chip-filtro" data-cond="usado">Usados (<%= usados %>)</button>
         </div>
       </div>
 
@@ -83,55 +82,41 @@
       </div>
       <% } %>
 
-      <button type="button" class="btn btn--naranja btn--bloque filtros-cat__ver" id="btnVerResultados">Ver <span data-total><%= vehiculos.length %></span> unidades</button>
-    </div>
-  </aside>
-
-  <%# ── Resultados ── %>
-  <div class="resultados">
-    <div class="resultados__barra">
-      <p aria-live="polite">Mostrando <strong data-total><%= vehiculos.length %></strong> <span id="textoUnidades">unidades disponibles</span></p>
-      <label class="orden orden--pc">
-        <span>Ordenar por:</span>
-        <select id="fOrden" data-ordenar>
-          <option value="categoria">Por categoría</option>
+      <div class="filtro">
+        <label class="filtro__titulo" for="fOrden">Ordenar por</label>
+        <select id="fOrden" class="filtro__select">
           <option value="destacados">Destacados</option>
           <option value="nuevos">Más nuevos</option>
           <option value="precio-asc">Menor precio</option>
           <option value="precio-desc">Mayor precio</option>
         </select>
-      </label>
+      </div>
     </div>
 
-    <%# Por categoría: un bloque por categoría · Otro orden: todo en el bloque "todos" %>
-    <% categorias.forEach(cat => { %>
-      <section class="grupo" data-grupo="<%= cat.clave %>">
-        <div class="grupo__cab">
-          <div>
-            <h2><%= cat.nombre %></h2>
-            <p><%= cat.desc %></p>
-          </div>
-          <span class="grupo__n" data-grupo-n><%= cat.cantidad %> unidades</span>
-        </div>
-        <div class="grilla-autos" data-grilla>
-          <% vehiculos.forEach((v, i) => { if (v.categoria === cat.clave) { %>
-            <%- include('partials/tarjeta-auto', { v, i }) %>
-          <% } }) %>
-        </div>
-      </section>
-    <% }) %>
-    <section class="grupo" data-grupo="todos" hidden>
-      <div class="grilla-autos" data-grilla></div>
-    </section>
+    <button type="button" class="btn btn--naranja btn--bloque cat-panel__ver" id="btnVerResultados">Ver <span data-total><%= vehiculos.length %></span> unidades</button>
+  </section>
 
-    <div class="sin-resultados" id="sinResultados" hidden>
-      <div class="sin-resultados__icono"><%- icono('search-x') %></div>
-      <h3>No encontramos vehículos con esos filtros</h3>
-      <p>Probá modificando la búsqueda o consultá directamente con nuestro equipo.</p>
-      <div class="sin-resultados__botones">
-        <button type="button" class="btn btn--gris" data-limpiar>Limpiar filtros</button>
-        <button type="button" class="btn btn--naranja" data-asesor="Búsqueda Personalizada de Vehículo">Consultar con asesor</button>
-      </div>
+  <p class="cat-resultado" aria-live="polite"><strong data-total><%= vehiculos.length %></strong> <span id="textoUnidades">unidades disponibles</span></p>
+
+  <div class="cat-grilla" id="grilla">
+    <% vehiculos.forEach((v, i) => { %>
+      <%- include('partials/tarjeta-auto', { v, i }) %>
+    <% }) %>
+    <%# Tarjeta de permuta (se ubica después de la 3.ª unidad visible) %>
+    <article class="permuta-card" id="permutaCard">
+      <span class="permuta-card__etq">Permuta</span>
+      <h2>¿Cuánto vale tu usado?</h2>
+      <button type="button" class="permuta-card__btn" data-asesor="Cotización de mi usado (permuta)">Consultar<%- icono('arrow-right') %></button>
+    </article>
+  </div>
+
+  <div class="sin-resultados" id="sinResultados" hidden>
+    <div class="sin-resultados__icono"><%- icono('search-x') %></div>
+    <h3>No encontramos vehículos con esos filtros</h3>
+    <p>Probá modificando la búsqueda o consultá directamente con nuestro equipo.</p>
+    <div class="sin-resultados__botones">
+      <button type="button" class="btn btn--gris" data-limpiar>Limpiar filtros</button>
+      <button type="button" class="btn btn--naranja" data-asesor="Búsqueda Personalizada de Vehículo">Consultar con asesor</button>
     </div>
   </div>
 </div>

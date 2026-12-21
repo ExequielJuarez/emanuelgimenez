@@ -1,38 +1,43 @@
-<%# Tarjeta vertical de una unidad: foto grande arriba, título, datos y botón abajo.
-    Se usa en el carrusel de destacados y en el catálogo (/vehiculos). Recibe: v, i (posición en el orden destacado) %>
-<% const CORTO = { autos: 'Auto', camionetas: 'Camioneta', utilitarios: 'Utilitario', camiones: 'Camión' }; %>
+<%# Tarjeta de una unidad: foto, 3 miniaturas (+N), modelo, versión, año · km, precio y WhatsApp.
+    Se usa en "Más en stock" (inicio) y en el catálogo (/vehiculos). Recibe: v, i (posición en el orden destacado) %>
+<% const palabras = String(v.modelo).split(' ');
+   const nombre = `${v.marca} ${palabras[0]}`;
+   const version = palabras.slice(1).join(' ');
+   const fotos = v.imagenes.length ? v.imagenes.map(f => f.url) : [v.imagen];
+   const extra = fotos.length - 4;
+   const mensaje = `Hola ${concesionaria.nombre}! Me interesa el ${v.marca} ${v.modelo} ${v.anio}. ¿Sigue disponible?`; %>
 <article class="auto"
   data-id="<%= v.id %>"
   data-orden="<%= i %>"
-  data-texto="<%= `${v.marca} ${v.modelo} ${v.segmento} ${v.anio} ${v.combustible}` %>"
+  data-texto="<%= `${v.marca} ${v.modelo} ${v.segmento} ${v.anio} ${v.combustible} ${v.condicion}` %>"
   data-marca="<%= v.marca %>"
   data-anio="<%= v.anio %>"
   data-precio="<%= v.precio %>"
   data-categoria="<%= v.categoria %>"
+  data-condicion="<%= v.condicion === '0km' ? '0km' : 'usado' %>"
   data-transmision="<%= v.transmision %>">
   <button type="button" class="auto__foto" data-ficha="<%= v.id %>" aria-label="Ver ficha: <%= v.marca %> <%= v.modelo %>">
-    <img src="<%= v.imagen %>" alt="<%= v.marca %> <%= v.modelo %> <%= v.anio %>" loading="lazy" decoding="async" width="900" height="600">
-    <span class="auto__chips">
-      <span class="chip chip--oscuro"><%= v.anio %></span>
-      <% if (v.condicion === '0km') { %><span class="chip chip--naranja">0km</span><% } %>
-    </span>
+    <img src="<%= fotos[0] %>" alt="<%= v.marca %> <%= v.modelo %> <%= v.anio %>" loading="lazy" decoding="async" width="900" height="600">
+    <% if (v.condicion === '0km') { %><span class="auto__cero">0 km</span><% } %>
   </button>
+  <% if (fotos.length > 1) { %>
+    <div class="auto__miniaturas">
+      <% fotos.slice(1, 4).forEach((url, j) => { %>
+        <button type="button" class="auto__mini" data-ficha="<%= v.id %>" data-foto-inicial="<%= j + 1 %>" aria-label="Ver foto <%= j + 2 %>">
+          <img src="<%= url %>" alt="" loading="lazy" decoding="async" width="160" height="110">
+          <% if (j === 2 && extra > 0) { %><span>+<%= extra %></span><% } %>
+        </button>
+      <% }) %>
+    </div>
+  <% } %>
 
   <div class="auto__cuerpo">
-    <div class="auto__cab">
-      <span class="sobretitulo"><%= v.marca %></span>
-      <span class="auto__cat"><%= CORTO[v.categoria] || v.segmento %></span>
+    <h3 class="auto__titulo"><button type="button" data-ficha="<%= v.id %>"><%= nombre %></button></h3>
+    <% if (version) { %><p class="auto__version"><%= version %></p><% } %>
+    <p class="auto__datos"><%= formatoAnioKm(v) %></p>
+    <div class="auto__pie">
+      <strong class="auto__precio <%= Number(v.precio) > 0 ? '' : 'auto__precio--consultar' %>"><%= formatoPrecioAuto(v.precio) %></strong>
+      <a class="auto__wa" href="<%= concesionaria.whatsapp(mensaje) %>" target="_blank" rel="noopener" aria-label="Consultar por WhatsApp: <%= v.marca %> <%= v.modelo %>"><%- icono('whatsapp') %></a>
     </div>
-    <h3 class="auto__titulo"><button type="button" data-ficha="<%= v.id %>"><%= v.modelo %></button></h3>
-    <p class="auto__datos"><%= formatoKm(v.km) %> &bull; <%= v.transmision %> &bull; <%= v.combustible %></p>
-
-    <div class="auto__precio">
-      <div>
-        <span>Precio</span>
-        <strong><%= formatoPrecio(v.precio) %></strong>
-      </div>
-      <button type="button" class="link-azul" data-ficha="<%= v.id %>">Ver ficha<%- icono('chevron-right') %></button>
-    </div>
-    <button type="button" class="btn btn--naranja btn--bloque auto__btn" data-asesor="<%= motivoVehiculo(v) %>" data-vehiculo="<%= v.id %>"><%- icono('message-circle') %>Consultar con asesor</button>
   </div>
 </article>

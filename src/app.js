@@ -50,11 +50,13 @@ app.use(sesion);
 // Helpers disponibles en todas las vistas
 app.locals.concesionaria = require("./helpers/concesionaria");
 app.locals.formatoPrecio = require("./helpers/formato").precio;
+app.locals.formatoPrecioAuto = require("./helpers/formato").precioAuto; // 0 → "Consultar precio"
 app.locals.formatoKm = require("./helpers/formato").km;
+app.locals.formatoAnioKm = require("./helpers/formato").anioKm;
 app.locals.formatoFecha = require("./helpers/formato").fecha;
 app.locals.icono = require("./helpers/iconos");
-// Texto del motivo de consulta para una unidad: "2024 Toyota Hilux SRX ($ 46.500)"
-app.locals.motivoVehiculo = (v) => `${v.anio} ${v.marca} ${v.modelo} (${app.locals.formatoPrecio(v.precio)})`;
+// Texto del motivo de consulta para una unidad: "2024 Toyota Hilux SRX (USD 46.500)"
+app.locals.motivoVehiculo = (v) => `${v.anio} ${v.marca} ${v.modelo}${Number(v.precio) > 0 ? ` (${app.locals.formatoPrecio(v.precio)})` : ""}`;
 
 app.use((req, res, next) => {
   res.locals.currentPath = req.path;

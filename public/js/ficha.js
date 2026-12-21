@@ -34,19 +34,20 @@
     if (e.key === "ArrowLeft") mostrarFoto(galeria.i - 1);
   });
 
-  function abrirFicha(id) {
+  function abrirFicha(id, inicial = 0) {
     const f = fichas[id];
     if (!f) return;
     galeria.fotos = f.imagenes;
     galeria.titulo = f.titulo;
     $("#fichaGaleria").hidden = f.imagenes.length < 2;
-    mostrarFoto(0);
+    mostrarFoto(Math.min(inicial, f.imagenes.length - 1));
     // Precarga las demás fotos para que el cambio sea instantáneo
     f.imagenes.slice(1).forEach((u) => (new Image().src = u));
     $("#fichaEtiqueta").textContent = f.etiqueta;
     $("#fichaTitulo").textContent = f.titulo;
     $("#fichaSub").textContent = f.sub;
     $("#fichaPrecio").textContent = f.precio;
+    if (f.whatsapp && $("#fichaWhatsapp")) $("#fichaWhatsapp").href = f.whatsapp;
     $("#fichaKm").textContent = f.km;
     $("#fichaTrans").textContent = f.transmision;
     $("#fichaComb").textContent = f.combustible;
@@ -72,7 +73,7 @@
   }
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-ficha]");
-    if (el && !e.target.closest("[data-asesor]")) abrirFicha(el.dataset.ficha);
+    if (el && !e.target.closest("[data-asesor]")) abrirFicha(el.dataset.ficha, Number(el.dataset.fotoInicial) || 0);
   });
   $("#fichaAsesor").addEventListener("click", (e) => {
     cerrarModal(modalFicha, { devolverFoco: false });

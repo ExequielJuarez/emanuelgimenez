@@ -9,7 +9,8 @@
     "celular": "node src/helpers/mostrar-red.js",
     "db:instalar": "node database/instalar.js",
     "admin:clave": "node database/clave-admin.js",
-    "db:chatbot": "node database/chatbot-inicial.js"
+    "db:chatbot": "node database/chatbot-inicial.js",
+    "db:stock": "node database/importar-stock.js"
   },
   "license": "ISC",
   "dependencies": {

@@ -2,8 +2,76 @@
 <%- include('partials/header') %>
 <% const c = concesionaria; %>
 
-<%# ═════════ 1. Portada con video de fondo (sin audio) + botón "Ver stock" ═════════ %>
-<section id="inicio" class="portada">
+<%# ═════════ 1. Buscar en el stock ═════════ %>
+<div id="inicio" class="buscar-stock">
+  <form class="contenedor buscar-stock__barra" action="/vehiculos" method="GET" role="search">
+    <label class="buscar-stock__campo">
+      <%- icono('search') %>
+      <span class="sr-only">Buscar en el stock</span>
+      <input type="search" name="q" placeholder="Buscar en el stock" autocomplete="off" enterkeyhint="search">
+    </label>
+    <a href="/vehiculos" class="buscar-stock__ver">Ver catálogo<%- icono('arrow-right') %></a>
+  </form>
+</div>
+
+<%# ═════════ 2. Destacada de la semana ═════════ %>
+<% if (destacada) { const d = destacada;
+     const fotosD = d.imagenes.length ? d.imagenes.map(f => f.url) : [d.imagen];
+     const palabrasD = String(d.modelo).split(' ');
+     const traccion = /4x4|4×4/i.test(d.modelo) ? '4×4' : /4x2|4×2/i.test(d.modelo) ? '4×2' : d.transmision;
+     const datosD = [d.anio, d.condicion === '0km' ? '0 km' : (Number(d.km) > 0 ? formatoKm(d.km) : null), traccion].filter(Boolean); %>
+<section id="destacada" class="destacada" aria-label="Destacada de la semana">
+  <div class="destacada__fotos">
+    <div class="destacada__carrusel" id="destacadaFotos" tabindex="0" aria-label="Fotos de <%= d.marca %> <%= d.modelo %>">
+      <% fotosD.forEach((url, i) => { %>
+        <button type="button" class="destacada__foto" data-ficha="<%= d.id %>" data-foto-inicial="<%= i %>" aria-label="Ver ficha (foto <%= i + 1 %>)">
+          <img src="<%= url %>" alt="<%= d.marca %> <%= d.modelo %> — foto <%= i + 1 %>" <%= i ? 'loading="lazy"' : 'fetchpriority="high"' %> decoding="async" width="1200" height="800">
+        </button>
+      <% }) %>
+    </div>
+    <% if (fotosD.length > 1) { %>
+      <button type="button" class="destacada__flecha destacada__flecha--izq" data-destacada="-1" aria-label="Foto anterior"><%- icono('chevron-left') %></button>
+      <button type="button" class="destacada__flecha destacada__flecha--der" data-destacada="1" aria-label="Foto siguiente"><%- icono('chevron-right') %></button>
+      <span class="destacada__contador"><b id="destacadaN">01</b> / <%= String(fotosD.length).padStart(2, '0') %></span>
+    <% } %>
+  </div>
+
+  <div class="destacada__info">
+    <span class="destacada__etq">Destacada de la semana</span>
+    <div class="destacada__fila">
+      <h1 class="destacada__nombre"><%= palabrasD[0] %> <span><%= palabrasD[1] || d.marca %></span></h1>
+      <strong class="destacada__precio"><%= formatoPrecioAuto(d.precio) %></strong>
+    </div>
+    <p class="destacada__datos"><%- datosD.map(x => `<span>${String(x).replace(/</g, '&lt;')}</span>`).join('<i>/</i>') %></p>
+    <div class="destacada__botones">
+      <a href="<%= c.whatsapp(`Hola ${c.nombre}! Me interesa el ${d.marca} ${d.modelo} ${d.anio}. ¿Sigue disponible?`) %>" target="_blank" rel="noopener" class="btn btn--naranja destacada__consultar"><%- icono('whatsapp') %>Consultar</a>
+      <button type="button" class="destacada__ficha" data-ficha="<%= d.id %>">Ver ficha<%- icono('arrow-right') %></button>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<%# ═════════ 3. Más en stock ═════════ %>
+<% if (masEnStock.length) { %>
+<section id="destacados" class="mas-stock" aria-labelledby="masStockTitulo">
+  <div class="contenedor mas-stock__cab">
+    <h2 id="masStockTitulo">Más en stock</h2>
+    <a href="/vehiculos" class="mas-stock__ver">Ver todos<% if (totalVehiculos) { %> (<%= totalVehiculos %>)<% } %><%- icono('arrow-right') %></a>
+  </div>
+  <div class="carrusel-marco">
+    <button type="button" class="flecha flecha--izq" data-carrusel="-1" aria-label="Anteriores"><%- icono('chevron-left') %></button>
+    <div class="carrusel" id="carrusel" tabindex="0" aria-label="Más vehículos en stock">
+      <% masEnStock.forEach((v, i) => { %>
+        <%- include('partials/tarjeta-auto', { v, i }) %>
+      <% }) %>
+    </div>
+    <button type="button" class="flecha flecha--der" data-carrusel="1" aria-label="Siguientes"><%- icono('chevron-right') %></button>
+  </div>
+</section>
+<% } %>
+
+<%# ═════════ 4. Portada con video (sin audio) ═════════ %>
+<section class="portada">
   <%# Mientras carga el video (o si no se puede reproducir) se ve la foto %>
   <video class="portada__fondo" id="portadaVideo" data-video-fondo autoplay muted loop playsinline disablepictureinpicture preload="auto" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1">
     <source src="/video/portada.mp4" type="video/mp4">
@@ -12,7 +80,7 @@
 
   <div class="contenedor portada__contenido">
     <span class="insignia"><span class="insignia__punto"></span>Usados Seleccionados &bull; 0km Multimarca</span>
-    <h1>Concesionaria <span>Automotor</span></h1>
+    <h2 class="portada__titulo">Concesionaria <span>Automotor</span></h2>
     <p>Vehículos verificados y listos para transferir en el acto. Tomamos tu usado en parte de pago y financiamos hasta en 48 cuotas fijas.</p>
 
     <div class="portada__botones">
@@ -21,36 +89,7 @@
   </div>
 </section>
 
-<%# ═════════ 2. Carrusel de destacados (flechas + deslizar con el dedo) ═════════ %>
-<% if (destacados.length) { %>
-<section id="destacados" class="seccion seccion--destacados">
-  <div class="contenedor seccion__cab">
-    <div>
-      <span class="sobretitulo sobretitulo--naranja">Unidades Seleccionadas</span>
-      <h2 class="titulo-seccion">Destacados</h2>
-    </div>
-  </div>
-
-  <%# El carrusel ocupa todo el ancho; las flechas van a los costados %>
-  <div class="carrusel-marco">
-    <button type="button" class="flecha flecha--izq" data-carrusel="-1" aria-label="Anterior destacado"><%- icono('chevron-left') %></button>
-    <div class="carrusel" id="carrusel" tabindex="0" aria-label="Vehículos destacados">
-      <% destacados.forEach((v, i) => { %>
-        <%- include('partials/tarjeta-auto', { v, i }) %>
-      <% }) %>
-    </div>
-    <button type="button" class="flecha flecha--der" data-carrusel="1" aria-label="Siguiente destacado"><%- icono('chevron-right') %></button>
-  </div>
-
-  <div class="contenedor ver-mas">
-    <a href="/vehiculos" class="btn-ver-mas">
-      <span>Ver todos los vehículos<% if (totalVehiculos) { %> (<%= totalVehiculos %>)<% } %></span><%- icono('arrow-right', 'icono--naranja') %>
-    </a>
-  </div>
-</section>
-<% } %>
-
-<%# ═════════ 3. Financiación y permutas + formulario con un asesor ═════════ %>
+<%# ═════════ 5. Financiación y permutas + formulario con un asesor ═════════ %>
 <section id="financiacion" class="banda">
   <div class="contenedor financiacion">
     <div class="financiacion__texto">
@@ -123,7 +162,7 @@
   </div>
 </section>
 
-<%# ═════════ 4. Nuestra concesionaria ═════════ %>
+<%# ═════════ 6. Nuestra concesionaria ═════════ %>
 <section id="nosotros" class="banda banda--gris">
   <div class="contenedor nosotros">
     <div class="nosotros__foto">
@@ -172,7 +211,7 @@
   </div>
 </section>
 
-<%# ═════════ 5. Clientes: fotos de entregas (se cargan desde el panel) ═════════ %>
+<%# ═════════ 7. Clientes: fotos de entregas (se cargan desde el panel) ═════════ %>
 <% if (clientes.length) { %>
 <section id="clientes" class="contenedor seccion seccion--clientes">
   <div class="seccion__cab">
@@ -213,7 +252,7 @@
 <script type="application/json" id="datosClientes"><%- JSON.stringify(clientes.map(cl => ({ url: cl.url, titulo: cl.titulo || '' }))).replace(/</g, '\\u003c') %></script>
 <% } %>
 
-<%# ═════════ 6. Dónde encontrarnos ═════════ %>
+<%# ═════════ 8. Dónde encontrarnos ═════════ %>
 <section id="ubicacion" class="banda banda--gris">
   <div class="contenedor">
     <span class="sobretitulo sobretitulo--naranja">Visitanos en nuestro salón</span>

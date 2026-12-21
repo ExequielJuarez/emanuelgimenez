@@ -1,19 +1,33 @@
 const vehiculoService = require("../services/vehiculoService");
 const clienteService = require("../services/clienteService");
 
+// Orden de vitrina: destacadas, después las que tienen fotos, después con precio cargado, y las más nuevas
+const ordenarVitrina = (lista) =>
+  [...lista].sort(
+    (a, b) =>
+      b.destacado - a.destacado ||
+      (b.imagenes.length > 0) - (a.imagenes.length > 0) ||
+      (b.precio > 0) - (a.precio > 0) ||
+      b.anio - a.anio ||
+      a.id - b.id
+  );
+
 module.exports = {
   // GET / → portada, destacados, financiación, nosotros, clientes y ubicación
   async inicio(req, res, next) {
     try {
       // Unidades publicadas desde el panel (primero las destacadas)
       const [vehiculos, clientes] = await Promise.all([vehiculoService.publicados(), clienteService.publicadas()]);
-      const destacados = vehiculos.filter((v) => v.destacado);
+      const ordenados = ordenarVitrina(vehiculos);
+      // "Destacada de la semana": la primera destacada con fotos (o la mejor del stock)
+      const destacada = ordenados[0] || null;
       res.render("inicio", {
         titulo: "Concesionaria Automotor",
         estilo: "inicio",
         script: ["ficha", "inicio"],
-        // Si no se marcó ninguna como destacada, el carrusel muestra las primeras del stock
-        destacados: destacados.length ? destacados : vehiculos.slice(0, 8),
+        destacada,
+        // "Más en stock": el resto, primero destacadas y con fotos
+        masEnStock: ordenados.slice(1, 13),
         totalVehiculos: vehiculos.length,
         // Datos para la ficha (modal) que arma el JS del navegador
         fichas: vehiculoService.fichas(vehiculos),
@@ -28,10 +42,11 @@ module.exports = {
   // GET /vehiculos → catálogo completo con filtros
   async catalogo(req, res, next) {
     try {
-      const vehiculos = await vehiculoService.publicados();
+      const vehiculos = ordenarVitrina(await vehiculoService.publicados());
       const categorias = vehiculoService.CATEGORIAS.map((c) => ({ ...c, cantidad: vehiculos.filter((v) => v.categoria === c.clave).length })).filter((c) => c.cantidad);
       const marcas = [...new Set(vehiculos.map((v) => v.marca))].sort((a, b) => a.localeCompare(b, "es"));
-      const precios = vehiculos.map((v) => v.precio);
+      // Precios para la barra "precio máximo" (los que dicen "Consultar precio" no cuentan)
+      const precios = vehiculos.map((v) => v.precio).filter((p) => p > 0);
       // Rangos de año: los 2 últimos años · los 2 anteriores · más viejos
       const anio = Math.max(new Date().getFullYear(), ...vehiculos.map((v) => v.anio));
       res.render("vehiculos", {
@@ -51,6 +66,10 @@ module.exports = {
         precioMax: precios.length ? Math.ceil(Math.max(...precios) / 500) * 500 : 0,
         precioMin: precios.length ? Math.floor(Math.min(...precios) / 500) * 500 : 0,
         categoriaInicial: categorias.some((c) => c.clave === req.query.categoria) ? req.query.categoria : "",
+        // Búsqueda que viene del inicio ("Buscar en el stock")
+        busquedaInicial: String(req.query.q || "").slice(0, 60),
+        ceroKm: vehiculos.filter((v) => v.condicion === "0km").length,
+        usados: vehiculos.filter((v) => v.condicion !== "0km").length,
         fichas: vehiculoService.fichas(vehiculos),
       });
     } catch (error) {
