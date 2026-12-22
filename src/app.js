@@ -52,7 +52,6 @@ app.locals.concesionaria = require("./helpers/concesionaria");
 app.locals.formatoPrecio = require("./helpers/formato").precio;
 app.locals.formatoPrecioAuto = require("./helpers/formato").precioAuto; // 0 → "Consultar precio"
 app.locals.formatoKm = require("./helpers/formato").km;
-app.locals.formatoAnioKm = require("./helpers/formato").anioKm;
 app.locals.formatoFecha = require("./helpers/formato").fecha;
 app.locals.icono = require("./helpers/iconos");
 // Texto del motivo de consulta para una unidad: "2024 Toyota Hilux SRX (USD 46.500)"

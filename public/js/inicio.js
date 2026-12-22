@@ -9,60 +9,41 @@
     $$("[data-video-fondo]").forEach((v) => { v.removeAttribute("autoplay"); v.pause(); });
   }
 
-  // ═════════ DESTACADA DE LA SEMANA: fotos con contador "01 / 03" ═════════
-  const fotosDestacada = $("#destacadaFotos");
-  if (fotosDestacada) {
-    const total = fotosDestacada.children.length;
-    const numero = $("#destacadaN");
-    const actual = () => Math.round(fotosDestacada.scrollLeft / Math.max(1, fotosDestacada.clientWidth));
-    const ir = (i) => fotosDestacada.scrollTo({ left: ((i + total) % total) * fotosDestacada.clientWidth, behavior: "smooth" });
-    let espera;
-    fotosDestacada.addEventListener("scroll", () => {
-      clearTimeout(espera);
-      espera = setTimeout(() => { if (numero) numero.textContent = String(actual() + 1).padStart(2, "0"); }, 60);
-    }, { passive: true });
-    $$("[data-destacada]").forEach((b) => b.addEventListener("click", () => ir(actual() + Number(b.dataset.destacada))));
-    fotosDestacada.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); ir(actual() + (e.key === "ArrowRight" ? 1 : -1)); }
-    });
-  }
-
-  // ═════════ MÁS EN STOCK (carrusel) ═════════
-  const carrusel = $("#carrusel");
-  const flechas = $$("[data-carrusel]");
-  // Avanza de a una tarjeta en el celular y de a una "pantalla" en PC
-  const paso = () => {
-    const t = $(".auto", carrusel);
-    const gap = parseFloat(getComputedStyle(carrusel).columnGap) || 16;
-    if (!t) return carrusel.clientWidth;
-    const porVista = Math.max(1, Math.floor((carrusel.clientWidth + gap) / (t.offsetWidth + gap)));
-    return porVista * (t.offsetWidth + gap);
-  };
-
-  function actualizarFlechas() {
-    const fin = carrusel.scrollWidth - carrusel.clientWidth - 4;
-    flechas.forEach((f) => {
-      const dir = Number(f.dataset.carrusel);
-      f.disabled = dir < 0 ? carrusel.scrollLeft <= 4 : carrusel.scrollLeft >= fin;
-    });
-  }
-  if (carrusel) {
-    flechas.forEach((f) => f.addEventListener("click", () => carrusel.scrollBy({ left: Number(f.dataset.carrusel) * paso(), behavior: "smooth" })));
+  // ═════════ CARRUSELES (Unidades disponibles · Últimos ingresos) ═════════
+  $$(".carrusel-marco").forEach((marco) => {
+    const carrusel = $(".carrusel", marco);
+    const flechas = $$("[data-carrusel]", marco);
+    // Avanza de a una tarjeta en el celular y de a una "pantalla" en PC
+    const paso = () => {
+      const t = $(".auto", carrusel);
+      const gap = parseFloat(getComputedStyle(carrusel).columnGap) || 16;
+      if (!t) return carrusel.clientWidth;
+      const porVista = Math.max(1, Math.floor((carrusel.clientWidth + gap) / (t.offsetWidth + gap)));
+      return porVista * (t.offsetWidth + gap);
+    };
+    const mover = (dir) => carrusel.scrollBy({ left: dir * paso(), behavior: "smooth" });
+    const actualizarFlechas = () => {
+      const fin = carrusel.scrollWidth - carrusel.clientWidth - 4;
+      flechas.forEach((f) => {
+        f.disabled = Number(f.dataset.carrusel) < 0 ? carrusel.scrollLeft <= 4 : carrusel.scrollLeft >= fin;
+      });
+    };
+    flechas.forEach((f) => f.addEventListener("click", () => mover(Number(f.dataset.carrusel))));
     // Flechas del teclado cuando el carrusel tiene el foco
     carrusel.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        carrusel.scrollBy({ left: (e.key === "ArrowRight" ? 1 : -1) * paso(), behavior: "smooth" });
+        mover(e.key === "ArrowRight" ? 1 : -1);
       }
     });
     let t;
     carrusel.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(actualizarFlechas, 60); }, { passive: true });
     window.addEventListener("resize", actualizarFlechas);
     actualizarFlechas();
-  }
+  });
 
   // ═════════ FINANCIACIÓN: "HABLÁ CON UN ASESOR COMERCIAL" ═════════
-  // Guarda la consulta (llega al panel → Mensajes) y abre WhatsApp con el mensaje armado
+  // La consulta llega al panel (Mensajes); no abre WhatsApp
   const form = $("#formFinanciacion");
   if (form) {
     const aviso = $("#financiacionAviso");
@@ -76,8 +57,10 @@
       aviso.hidden = true;
     };
 
-    form.addEventListener("submit", (e) => {
+    const boton = $("[type=submit]", form);
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (boton.disabled) return;
       limpiar();
       const datos = Object.fromEntries(new FormData(form));
       datos.nombre = datos.nombre.trim();
@@ -89,21 +72,34 @@
       else if (!/^[0-9 +()-]{6,20}$/.test(datos.telefono)) { error("telefono", "Revisá el número (solo números, espacios o guiones)"); ok = false; }
       if (!ok) return $(".con-error input", form)?.focus();
 
-      // WhatsApp se abre en el momento del clic (si se abre después de esperar, el navegador lo bloquea)
-      const texto = `Hola ${form.dataset.concesionaria}! Soy ${datos.nombre}, quiero consultar con un asesor por: ${datos.motivo}.${datos.mensaje ? " " + datos.mensaje : ""}`;
-      window.open(`https://wa.me/${form.dataset.whatsapp}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
-
-      // La consulta también queda guardada en el panel
-      fetch(form.action, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(datos),
-        keepalive: true,
-      }).catch(() => {});
-
-      form.reset();
-      form.hidden = true;
-      listo.hidden = false;
+      // Recién se muestra "enviada" cuando el servidor confirma que quedó guardada
+      boton.disabled = true;
+      try {
+        const r = await fetch(form.action, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(datos),
+        });
+        const res = await r.json().catch(() => ({}));
+        if (r.status === 422 && res.errores) {
+          const sinCampo = Object.entries(res.errores).filter(([campo, x]) => {
+            if (!$(`[data-error="${campo}"]`, form)) return true;
+            error(campo, x.msg);
+            return false;
+          });
+          if (sinCampo.length) { aviso.textContent = sinCampo[0][1].msg; aviso.hidden = false; }
+          return;
+        }
+        if (!r.ok || !res.ok) throw new Error();
+        form.reset();
+        form.hidden = true;
+        listo.hidden = false;
+      } catch {
+        aviso.textContent = "No pudimos enviar la consulta. Probá de nuevo en un momento o escribinos por WhatsApp.";
+        aviso.hidden = false;
+      } finally {
+        boton.disabled = false;
+      }
     });
 
     $("#financiacionOtra").addEventListener("click", () => {
@@ -150,6 +146,45 @@
       if (Math.abs(dx) > 40) verCliente(actual + (dx < 0 ? 1 : -1));
       x0 = null;
     });
+  }
+
+  // ═════════ MAPA "DÓNDE ENCONTRARNOS" ═════════
+  // Leaflet y las imágenes del mapa se cargan recién cuando la sección está cerca de la pantalla
+  const cajaMapa = $("#mapa");
+  if (cajaMapa) {
+    const { lat, lng, nombre, v } = cajaMapa.dataset;
+    const armarMapa = () => {
+      const L = window.L;
+      const punto = [Number(lat), Number(lng)];
+      const tactil = window.matchMedia("(pointer: coarse)").matches;
+      // En el celular no se arrastra con un dedo, para no trabar el desplazamiento de la página
+      const mapa = L.map(cajaMapa, { center: punto, zoom: 16, scrollWheelZoom: false, dragging: !tactil });
+      const capa = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+      });
+      // Si falla un cuadro del mapa, que no aparezca la imagen de "sin foto"
+      capa.on("tileloadstart", (e) => { e.tile.dataset.sinFoto = "1"; });
+      capa.addTo(mapa);
+      const etiqueta = document.createElement("span");
+      etiqueta.textContent = nombre;
+      L.marker(punto, { icon: L.divIcon({ className: "pin", html: etiqueta, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(mapa);
+      new ResizeObserver(() => mapa.invalidateSize()).observe(cajaMapa);
+    };
+    const cargarMapa = () => {
+      const hoja = document.createElement("link");
+      hoja.rel = "stylesheet";
+      hoja.href = `/vendor/leaflet/leaflet.css?v=${v}`;
+      const js = document.createElement("script");
+      js.src = `/vendor/leaflet/leaflet.js?v=${v}`;
+      // Se arma cuando están listos los estilos y el script
+      Promise.all([hoja, js].map((el) => new Promise((ok, mal) => { el.onload = ok; el.onerror = mal; }))).then(armarMapa).catch(() => {});
+      document.head.append(hoja, js);
+    };
+    const cerca = new IntersectionObserver((e) => {
+      if (e.some((x) => x.isIntersecting)) { cerca.disconnect(); cargarMapa(); }
+    }, { rootMargin: "600px" });
+    cerca.observe(cajaMapa);
   }
 
   // Enlaces viejos (/#vehiculos-disp) ahora van al catálogo

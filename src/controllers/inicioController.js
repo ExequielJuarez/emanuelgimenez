@@ -19,15 +19,14 @@ module.exports = {
       // Unidades publicadas desde el panel (primero las destacadas)
       const [vehiculos, clientes] = await Promise.all([vehiculoService.publicados(), clienteService.publicadas()]);
       const ordenados = ordenarVitrina(vehiculos);
-      // "Destacada de la semana": la primera destacada con fotos (o la mejor del stock)
-      const destacada = ordenados[0] || null;
       res.render("inicio", {
         titulo: "Concesionaria Automotor",
         estilo: "inicio",
         script: ["ficha", "inicio"],
-        destacada,
-        // "Más en stock": el resto, primero destacadas y con fotos
-        masEnStock: ordenados.slice(1, 13),
+        // "Unidades disponibles": primero las destacadas y las que tienen fotos
+        masEnStock: ordenados.slice(0, 12),
+        // "Últimos ingresos": lo último que se cargó en el panel
+        ultimosIngresos: [...vehiculos].sort((a, b) => b.id - a.id).slice(0, 12),
         totalVehiculos: vehiculos.length,
         // Datos para la ficha (modal) que arma el JS del navegador
         fichas: vehiculoService.fichas(vehiculos),

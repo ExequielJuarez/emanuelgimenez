@@ -1,0 +1,18 @@
+<%# Sección con un carrusel de unidades (inicio). Recibe: id, tituloSeccion, unidades, total (opcional), lazy (true = las fotos cargan al acercarse) %>
+<% if (unidades.length) { %>
+<section id="<%= id %>" class="mas-stock" aria-labelledby="<%= id %>Titulo">
+  <div class="contenedor mas-stock__cab">
+    <h2 id="<%= id %>Titulo"><%= tituloSeccion %></h2>
+    <a href="/vehiculos" class="mas-stock__ver">Ver todos<% if (locals.total) { %> (<%= total %>)<% } %><%- icono('arrow-right') %></a>
+  </div>
+  <div class="carrusel-marco">
+    <button type="button" class="flecha flecha--izq" data-carrusel="-1" aria-label="Anteriores"><%- icono('chevron-left') %></button>
+    <div class="carrusel" tabindex="0" aria-label="<%= tituloSeccion %>">
+      <% unidades.forEach((v, n) => { %>
+        <%- include('tarjeta-auto', { v, i: locals.lazy ? n + 4 : n }) %>
+      <% }) %>
+    </div>
+    <button type="button" class="flecha flecha--der" data-carrusel="1" aria-label="Siguientes"><%- icono('chevron-right') %></button>
+  </div>
+</section>
+<% } %>

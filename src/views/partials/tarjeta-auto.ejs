@@ -1,5 +1,5 @@
-<%# Tarjeta de una unidad: foto, 3 miniaturas (+N), modelo, versión, año · km, precio y WhatsApp.
-    Se usa en "Más en stock" (inicio) y en el catálogo (/vehiculos). Recibe: v, i (posición en el orden destacado) %>
+<%# Tarjeta de una unidad: foto, 3 miniaturas (+N), modelo, versión, año, precio y WhatsApp.
+    Se usa en los carruseles del inicio y en el catálogo (/vehiculos). Recibe: v, i (posición en el orden destacado) %>
 <% const palabras = String(v.modelo).split(' ');
    const nombre = `${v.marca} ${palabras[0]}`;
    const version = palabras.slice(1).join(' ');
@@ -17,7 +17,7 @@
   data-condicion="<%= v.condicion === '0km' ? '0km' : 'usado' %>"
   data-transmision="<%= v.transmision %>">
   <button type="button" class="auto__foto" data-ficha="<%= v.id %>" aria-label="Ver ficha: <%= v.marca %> <%= v.modelo %>">
-    <img src="<%= fotos[0] %>" alt="<%= v.marca %> <%= v.modelo %> <%= v.anio %>" loading="lazy" decoding="async" width="900" height="600">
+    <img src="<%= fotos[0] %>" alt="<%= v.marca %> <%= v.modelo %> <%= v.anio %>" <%- i < 4 ? 'fetchpriority="high"' : 'loading="lazy"' %> decoding="async" width="900" height="600">
     <% if (v.condicion === '0km') { %><span class="auto__cero">0 km</span><% } %>
   </button>
   <% if (fotos.length > 1) { %>
@@ -34,7 +34,7 @@
   <div class="auto__cuerpo">
     <h3 class="auto__titulo"><button type="button" data-ficha="<%= v.id %>"><%= nombre %></button></h3>
     <% if (version) { %><p class="auto__version"><%= version %></p><% } %>
-    <p class="auto__datos"><%= formatoAnioKm(v) %></p>
+    <p class="auto__datos"><%= v.anio %></p>
     <div class="auto__pie">
       <strong class="auto__precio <%= Number(v.precio) > 0 ? '' : 'auto__precio--consultar' %>"><%= formatoPrecioAuto(v.precio) %></strong>
       <a class="auto__wa" href="<%= concesionaria.whatsapp(mensaje) %>" target="_blank" rel="noopener" aria-label="Consultar por WhatsApp: <%= v.marca %> <%= v.modelo %>"><%- icono('whatsapp') %></a>

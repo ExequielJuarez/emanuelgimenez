@@ -2,7 +2,7 @@ const fs = require("fs/promises");
 const path = require("path");
 const { Op } = require("sequelize");
 const db = require("../model/database/models");
-const { precio, precioAuto, km } = require("../helpers/formato");
+const { precio, precioAuto } = require("../helpers/formato");
 const { whatsapp, nombre: nombreConcesionaria } = require("../helpers/concesionaria");
 
 const MAX_IMAGENES = 10;
@@ -122,7 +122,6 @@ module.exports = {
         etiqueta: `${v.anio} • ${v.condicion}`,
         sub: `${v.segmento} • Unidad verificada`,
         precio: precioAuto(v.precio),
-        km: v.condicion === "0km" ? "0 km" : Number(v.km) > 0 ? km(v.km) : "A confirmar",
         transmision: v.transmision,
         combustible: v.combustible,
         descripcion: v.descripcion || "",

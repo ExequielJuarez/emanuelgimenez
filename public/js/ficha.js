@@ -48,7 +48,6 @@
     $("#fichaSub").textContent = f.sub;
     $("#fichaPrecio").textContent = f.precio;
     if (f.whatsapp && $("#fichaWhatsapp")) $("#fichaWhatsapp").href = f.whatsapp;
-    $("#fichaKm").textContent = f.km;
     $("#fichaTrans").textContent = f.transmision;
     $("#fichaComb").textContent = f.combustible;
     $("#fichaDesc").textContent = f.descripcion;

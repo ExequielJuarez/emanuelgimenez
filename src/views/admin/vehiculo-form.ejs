@@ -55,7 +55,7 @@
             <%- err('condicion') %>
           </label>
           <label class="<%= clase('km') %>" id="grupoKm">
-            <span>Kilómetros *</span>
+            <span>Kilómetros * <em>(solo se ven en el panel)</em></span>
             <input type="text" name="km" value="<%= numero(v.km) %>" inputmode="numeric" data-miles placeholder="Ej: 24.500">
             <%- err('km') %>
           </label>

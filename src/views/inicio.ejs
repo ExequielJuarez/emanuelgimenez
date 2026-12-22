@@ -14,63 +14,7 @@
   </form>
 </div>
 
-<%# ═════════ 2. Destacada de la semana ═════════ %>
-<% if (destacada) { const d = destacada;
-     const fotosD = d.imagenes.length ? d.imagenes.map(f => f.url) : [d.imagen];
-     const palabrasD = String(d.modelo).split(' ');
-     const traccion = /4x4|4×4/i.test(d.modelo) ? '4×4' : /4x2|4×2/i.test(d.modelo) ? '4×2' : d.transmision;
-     const datosD = [d.anio, d.condicion === '0km' ? '0 km' : (Number(d.km) > 0 ? formatoKm(d.km) : null), traccion].filter(Boolean); %>
-<section id="destacada" class="destacada" aria-label="Destacada de la semana">
-  <div class="destacada__fotos">
-    <div class="destacada__carrusel" id="destacadaFotos" tabindex="0" aria-label="Fotos de <%= d.marca %> <%= d.modelo %>">
-      <% fotosD.forEach((url, i) => { %>
-        <button type="button" class="destacada__foto" data-ficha="<%= d.id %>" data-foto-inicial="<%= i %>" aria-label="Ver ficha (foto <%= i + 1 %>)">
-          <img src="<%= url %>" alt="<%= d.marca %> <%= d.modelo %> — foto <%= i + 1 %>" <%= i ? 'loading="lazy"' : 'fetchpriority="high"' %> decoding="async" width="1200" height="800">
-        </button>
-      <% }) %>
-    </div>
-    <% if (fotosD.length > 1) { %>
-      <button type="button" class="destacada__flecha destacada__flecha--izq" data-destacada="-1" aria-label="Foto anterior"><%- icono('chevron-left') %></button>
-      <button type="button" class="destacada__flecha destacada__flecha--der" data-destacada="1" aria-label="Foto siguiente"><%- icono('chevron-right') %></button>
-      <span class="destacada__contador"><b id="destacadaN">01</b> / <%= String(fotosD.length).padStart(2, '0') %></span>
-    <% } %>
-  </div>
-
-  <div class="destacada__info">
-    <span class="destacada__etq">Destacada de la semana</span>
-    <div class="destacada__fila">
-      <h1 class="destacada__nombre"><%= palabrasD[0] %> <span><%= palabrasD[1] || d.marca %></span></h1>
-      <strong class="destacada__precio"><%= formatoPrecioAuto(d.precio) %></strong>
-    </div>
-    <p class="destacada__datos"><%- datosD.map(x => `<span>${String(x).replace(/</g, '&lt;')}</span>`).join('<i>/</i>') %></p>
-    <div class="destacada__botones">
-      <a href="<%= c.whatsapp(`Hola ${c.nombre}! Me interesa el ${d.marca} ${d.modelo} ${d.anio}. ¿Sigue disponible?`) %>" target="_blank" rel="noopener" class="btn btn--naranja destacada__consultar"><%- icono('whatsapp') %>Consultar</a>
-      <button type="button" class="destacada__ficha" data-ficha="<%= d.id %>">Ver ficha<%- icono('arrow-right') %></button>
-    </div>
-  </div>
-</section>
-<% } %>
-
-<%# ═════════ 3. Más en stock ═════════ %>
-<% if (masEnStock.length) { %>
-<section id="destacados" class="mas-stock" aria-labelledby="masStockTitulo">
-  <div class="contenedor mas-stock__cab">
-    <h2 id="masStockTitulo">Más en stock</h2>
-    <a href="/vehiculos" class="mas-stock__ver">Ver todos<% if (totalVehiculos) { %> (<%= totalVehiculos %>)<% } %><%- icono('arrow-right') %></a>
-  </div>
-  <div class="carrusel-marco">
-    <button type="button" class="flecha flecha--izq" data-carrusel="-1" aria-label="Anteriores"><%- icono('chevron-left') %></button>
-    <div class="carrusel" id="carrusel" tabindex="0" aria-label="Más vehículos en stock">
-      <% masEnStock.forEach((v, i) => { %>
-        <%- include('partials/tarjeta-auto', { v, i }) %>
-      <% }) %>
-    </div>
-    <button type="button" class="flecha flecha--der" data-carrusel="1" aria-label="Siguientes"><%- icono('chevron-right') %></button>
-  </div>
-</section>
-<% } %>
-
-<%# ═════════ 4. Portada con video (sin audio) ═════════ %>
+<%# ═════════ 2. Portada con video (sin audio) ═════════ %>
 <section class="portada">
   <%# Mientras carga el video (o si no se puede reproducir) se ve la foto %>
   <video class="portada__fondo" id="portadaVideo" data-video-fondo autoplay muted loop playsinline disablepictureinpicture preload="auto" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1">
@@ -79,8 +23,7 @@
   <div class="portada__degrade"></div>
 
   <div class="contenedor portada__contenido">
-    <span class="insignia"><span class="insignia__punto"></span>Usados Seleccionados &bull; 0km Multimarca</span>
-    <h2 class="portada__titulo">Concesionaria <span>Automotor</span></h2>
+    <h1 class="portada__titulo">Concesionaria <span>Automotor</span></h1>
     <p>Vehículos verificados y listos para transferir en el acto. Tomamos tu usado en parte de pago y financiamos hasta en 48 cuotas fijas.</p>
 
     <div class="portada__botones">
@@ -89,39 +32,70 @@
   </div>
 </section>
 
-<%# ═════════ 5. Financiación y permutas + formulario con un asesor ═════════ %>
+<%# ═════════ 3. Unidades disponibles y últimos ingresos ═════════ %>
+<%- include('partials/carrusel-unidades', { id: 'destacados', tituloSeccion: 'Unidades disponibles', unidades: masEnStock, total: totalVehiculos }) %>
+<%- include('partials/carrusel-unidades', { id: 'ingresos', tituloSeccion: 'Últimos ingresos', unidades: ultimosIngresos, total: 0, lazy: true }) %>
+
+<%# ═════════ Cinta de texto en movimiento (para cambiar las frases, editar esta lista) ═════════ %>
+<% const frases = ['Tu auto en cuotas fijas', 'Tomamos tu usado en parte de pago', '0 km y usados seleccionados', 'Financiamos hasta en 48 cuotas', 'Te respondemos en el día']; %>
+<div class="cinta">
+  <div class="cinta__pista">
+    <%# Van dos grupos iguales para que el movimiento no tenga corte (los lectores de pantalla leen uno solo) %>
+    <% [0, 1].forEach((g) => { %>
+      <ul class="cinta__grupo" <%- g ? 'aria-hidden="true"' : '' %>>
+        <% frases.forEach((f) => { %><li><%= f %></li><% }) %>
+      </ul>
+    <% }) %>
+  </div>
+</div>
+
+<%# ═════════ 4. Financiación y permutas + formulario con un asesor ═════════ %>
 <section id="financiacion" class="banda">
   <div class="contenedor financiacion">
     <div class="financiacion__texto">
       <span class="sobretitulo sobretitulo--naranja">Facilidades comerciales</span>
       <h2 class="titulo-seccion">Financiación a medida y <span>toma de permutas</span></h2>
-      <p class="seccion__bajada">Un asesor comercial analiza tu operación de forma personalizada para armarte la mejor propuesta según tu anticipo o vehículo actual, sin vueltas y con aprobación ágil.</p>
+      <p class="seccion__bajada">Un asesor te arma la mejor propuesta según tu anticipo o tu vehículo actual, sin vueltas.</p>
 
       <div class="beneficios">
         <article class="beneficio">
           <span class="beneficio__icono beneficio__icono--azul"><%- icono('badge-dollar-sign') %></span>
-          <h3>Financiación en cuotas fijas</h3>
-          <p>Créditos prendarios con entrega mínima, plazos flexibles de 12 a 48 cuotas y gestión directa en nuestra oficina solo con tu DNI.</p>
+          <div>
+            <h3>Financiación en cuotas fijas</h3>
+            <p>De 12 a 48 cuotas, con entrega mínima y solo con tu DNI.</p>
+          </div>
         </article>
         <article class="beneficio">
           <span class="beneficio__icono beneficio__icono--naranja"><%- icono('refresh') %></span>
-          <h3>Tu usado en parte de pago</h3>
-          <p>Recibimos tu auto, camioneta o utilitario al mejor valor de mercado. Coordinamos una revisión presencial rápida para cerrar la diferencia.</p>
+          <div>
+            <h3>Tu usado en parte de pago</h3>
+            <p>Tomamos tu auto, camioneta o utilitario al mejor valor.</p>
+          </div>
+        </article>
+        <article class="beneficio">
+          <span class="beneficio__icono beneficio__icono--azul"><%- icono('check-circle') %></span>
+          <div>
+            <h3>Combiná usado + cuotas</h3>
+            <p>Te respondemos en el día.</p>
+          </div>
         </article>
       </div>
-
-      <ul class="etiquetas">
-        <li><%- icono('check-circle') %>Combinable: usado + cuotas</li>
-        <li><%- icono('check-circle') %>Respuesta en el día</li>
-      </ul>
     </div>
 
-    <div class="asesor-caja">
-      <span class="asesor-caja__etq"><%- icono('message-circle') %>Atención directa</span>
-      <h3>Hablá con un asesor comercial</h3>
-      <p>Completá tus datos y te contactamos por WhatsApp con las opciones disponibles para vos.</p>
+  </div>
+</section>
 
-      <form id="formFinanciacion" class="asesor-form" action="/consultas" method="POST" novalidate data-whatsapp="<%= c.whatsappNumero %>" data-concesionaria="<%= c.nombre %>">
+<%# Formulario "Hablá con un asesor comercial": sección de ancho completo %>
+<section class="asesor-caja" aria-labelledby="asesorTitulo">
+  <div class="contenedor asesor-caja__grilla">
+    <div class="asesor-caja__intro">
+      <span class="asesor-caja__etq"><%- icono('message-circle') %>Atención directa</span>
+      <h2 id="asesorTitulo">Hablá con un asesor comercial</h2>
+      <p>Completá tus datos y un asesor te contacta con las opciones disponibles para vos.</p>
+    </div>
+
+    <div class="asesor-caja__form">
+      <form id="formFinanciacion" class="asesor-form" action="/consultas" method="POST" novalidate>
         <div class="asesor-form__fila">
           <label class="campo-oscuro">
             <span>Nombre y Apellido *</span>
@@ -149,69 +123,39 @@
         </label>
 
         <p class="asesor-form__aviso" id="financiacionAviso" role="alert" hidden></p>
-        <button type="submit" class="btn btn--verde btn--bloque btn--grande"><%- icono('whatsapp') %>Enviar consulta por WhatsApp</button>
+        <button type="submit" class="btn btn--naranja btn--bloque btn--grande">Enviar consulta</button>
       </form>
 
       <div class="asesor-caja__listo" id="financiacionListo" hidden>
         <%- icono('check-circle') %>
-        <h4>¡Consulta enviada!</h4>
-        <p>Un asesor te va a escribir a la brevedad. Si no se abrió WhatsApp, <a href="<%= c.whatsapp() %>" target="_blank" rel="noopener">escribinos acá</a>.</p>
+        <h3>¡Consulta enviada!</h3>
+        <p>Ya recibimos tus datos. Un asesor te va a contactar a la brevedad.</p>
         <button type="button" class="btn btn--azul btn--chico" id="financiacionOtra">Enviar otra consulta</button>
       </div>
     </div>
   </div>
 </section>
 
-<%# ═════════ 6. Nuestra concesionaria ═════════ %>
-<section id="nosotros" class="banda banda--gris">
-  <div class="contenedor nosotros">
-    <div class="nosotros__foto">
-      <%# Video sin audio (mientras carga se ve la foto) %>
-      <video autoplay muted loop playsinline disablepictureinpicture preload="metadata" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1" data-video-fondo>
-        <source src="/video/nosotros.mp4" type="video/mp4">
-      </video>
-      <span class="nosotros__nombre"><%= c.nombre %></span>
-      <div class="nosotros__datos">
-        <div><strong class="naranja"><%= c.trayectoria %></strong><span>De trayectoria en el rubro automotor</span></div>
-        <div><strong><%= c.unidadesEntregadas %></strong><span>Unidades entregadas</span></div>
-      </div>
-    </div>
+<%# ═════════ 5. Nuestra concesionaria ═════════ %>
+<section id="nosotros" class="portada nosotros" aria-labelledby="nosotrosTitulo">
+  <%# Video sin audio (mientras carga se ve la foto). Mismo estilo que la portada %>
+  <video class="portada__fondo" autoplay muted loop playsinline disablepictureinpicture preload="metadata" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1" data-video-fondo>
+    <source src="/video/nosotros.mp4" type="video/mp4">
+  </video>
+  <div class="portada__degrade"></div>
 
-    <div class="nosotros__texto">
-      <span class="sobretitulo sobretitulo--naranja">Quiénes somos</span>
-      <h2 class="titulo-seccion">Nuestra concesionaria</h2>
-      <p class="seccion__bajada">En <strong><%= c.nombre %></strong> trabajamos con un compromiso claro: acercarte vehículos seleccionados con total transparencia, respaldo mecánico y gestoría propia para que disfrutes tu próxima unidad desde el primer día.</p>
-
-      <div class="valores">
-        <article class="valor">
-          <span class="valor__icono"><%- icono('check-check') %></span>
-          <h3>Documentación al día</h3>
-          <p>Informes de dominio verificados, libre deuda y transferencia inmediata garantizada.</p>
-        </article>
-        <article class="valor">
-          <span class="valor__icono valor__icono--naranja"><%- icono('shield') %></span>
-          <h3>Unidades seleccionadas</h3>
-          <p>Cada auto, camioneta y utilitario pasa por una revisión integral antes de ingresar al salón.</p>
-        </article>
-        <article class="valor">
-          <span class="valor__icono"><%- icono('user') %></span>
-          <h3>Atención personalizada</h3>
-          <p>Asesoramiento directo en cada etapa, desde la primera consulta hasta la entrega de llaves.</p>
-        </article>
-      </div>
-
-      <div class="contacto-rapido">
-        <div>
-          <span><%- icono('phone', 'icono--naranja') %><%= c.telefono %></span>
-          <span><%- icono('clock') %><%= c.horarios %> &bull; <%= c.sabados %></span>
-        </div>
-        <button type="button" class="link-azul" data-asesor="Consulta General desde Nuestra Concesionaria">Contactar ahora<%- icono('arrow-right') %></button>
-      </div>
+  <div class="contenedor portada__contenido">
+    <span class="sobretitulo sobretitulo--naranja">Quiénes somos</span>
+    <h2 id="nosotrosTitulo" class="portada__titulo">Nuestra <span>concesionaria</span></h2>
+    <p>En <strong><%= c.nombre %></strong> trabajamos con un compromiso claro: acercarte vehículos seleccionados con total transparencia, respaldo mecánico y gestoría propia para que disfrutes tu próxima unidad desde el primer día.</p>
+    <div class="nosotros__datos">
+      <div><strong><%= c.trayectoria %></strong><span>De trayectoria</span></div>
+      <div><strong><%= c.unidadesEntregadas %></strong><span>Unidades entregadas</span></div>
     </div>
   </div>
 </section>
 
-<%# ═════════ 7. Clientes: fotos de entregas (se cargan desde el panel) ═════════ %>
+<%# ═════════ 6. Clientes: fotos de entregas (se cargan desde el panel) ═════════ %>
 <% if (clientes.length) { %>
 <section id="clientes" class="contenedor seccion seccion--clientes">
   <div class="seccion__cab">
@@ -252,47 +196,16 @@
 <script type="application/json" id="datosClientes"><%- JSON.stringify(clientes.map(cl => ({ url: cl.url, titulo: cl.titulo || '' }))).replace(/</g, '\\u003c') %></script>
 <% } %>
 
-<%# ═════════ 8. Dónde encontrarnos ═════════ %>
-<section id="ubicacion" class="banda banda--gris">
+<%# ═════════ 7. Dónde encontrarnos ═════════ %>
+<section id="ubicacion" class="banda banda--gris ubicacion">
   <div class="contenedor">
     <span class="sobretitulo sobretitulo--naranja">Visitanos en nuestro salón</span>
     <h2 class="titulo-seccion">Dónde encontrarnos</h2>
-
-    <div class="ubicacion">
-      <div class="ubicacion__datos">
-        <div class="dato-ubic">
-          <span class="dato-ubic__icono"><%- icono('map-pin') %></span>
-          <div>
-            <span class="dato-ubic__etq">Dirección del salón</span>
-            <strong><%= c.direccion %></strong>
-            <span><%= c.ciudad %></span>
-          </div>
-        </div>
-        <div class="dato-ubic">
-          <span class="dato-ubic__icono dato-ubic__icono--naranja"><%- icono('clock') %></span>
-          <div>
-            <span class="dato-ubic__etq">Horarios de atención</span>
-            <strong><%= c.horariosSemana %></strong>
-            <span><%= c.horariosSabado %></span>
-          </div>
-        </div>
-        <div class="dato-ubic">
-          <span class="dato-ubic__icono dato-ubic__icono--verde"><%- icono('phone') %></span>
-          <div>
-            <span class="dato-ubic__etq">Teléfono y WhatsApp</span>
-            <strong><a href="tel:+<%= c.whatsappNumero %>"><%= c.telefonoCompleto %></a></strong>
-          </div>
-        </div>
-        <div class="ubicacion__botones">
-          <a href="<%= c.mapaLink %>" target="_blank" rel="noopener" class="btn btn--azul"><%- icono('send', 'icono--naranja') %>Cómo llegar en Google Maps</a>
-          <button type="button" class="btn btn--naranja" data-asesor="Agendar una visita al salón"><%- icono('calendar') %>Agendar visita</button>
-        </div>
-      </div>
-
-      <div class="ubicacion__mapa">
-        <iframe src="<%= c.mapaEmbed %>" title="Mapa: <%= c.direccion %>, <%= c.ciudad %>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-      </div>
-    </div>
+  </div>
+  <%# El mapa se dibuja en la misma página (public/vendor/leaflet); lo arma inicio.js cuando se acerca a la pantalla %>
+  <div class="ubicacion__marco">
+    <div class="ubicacion__mapa" id="mapa" role="region" aria-label="Mapa: <%= c.direccion %>, <%= c.ciudad %>" data-lat="<%= c.latitud %>" data-lng="<%= c.longitud %>" data-nombre="<%= c.nombre %>" data-v="<%= v %>"></div>
+    <a href="<%= c.mapaLink %>" target="_blank" rel="noopener" class="btn btn--naranja ubicacion__abrir"><%- icono('map-pin') %>Abrir en Google Maps</a>
   </div>
 </section>
 

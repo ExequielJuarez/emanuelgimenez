@@ -68,7 +68,7 @@
           <span class="auto__datos"><%= v.anio %> &bull; <%= v.condicion === '0km' ? '0 km' : (v.km ? formatoKm(v.km) : 'km sin cargar') %> &bull; <%= v.condicion %></span>
           <span class="auto__precio"><%= formatoPrecioAuto(v.precio) %></span>
           <%# Lo que falta completar (por ejemplo, después de importar el Excel) %>
-          <% const falta = [!Number(v.precio) && 'precio', !v.imagenes.length && 'fotos', v.condicion !== '0km' && !v.km && 'km'].filter(Boolean); %>
+          <% const falta = [!Number(v.precio) && 'precio', !v.imagenes.length && 'fotos'].filter(Boolean); %>
           <% if (falta.length) { %><span class="auto__falta"><%- icono('alert') %>Falta: <%= falta.join(', ') %></span><% } %>
         </div>
         <div class="auto__switches">
