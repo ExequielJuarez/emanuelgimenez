@@ -3,7 +3,6 @@ const path = require("path");
 const { Op } = require("sequelize");
 const db = require("../model/database/models");
 const { precio, precioAuto } = require("../helpers/formato");
-const { whatsapp, nombre: nombreConcesionaria } = require("../helpers/concesionaria");
 
 const MAX_IMAGENES = 10;
 const SIN_FOTO = "/img/sin-foto.svg";
@@ -127,8 +126,6 @@ module.exports = {
         descripcion: v.descripcion || "",
         imagenes: v.imagenes.length ? v.imagenes.map((i) => i.url) : [SIN_FOTO],
         motivo: `${v.anio} ${v.marca} ${v.modelo}${Number(v.precio) > 0 ? ` (${precio(v.precio)})` : ""}`,
-        // WhatsApp directo con el mensaje armado
-        whatsapp: whatsapp(`Hola ${nombreConcesionaria}! Me interesa el ${v.marca} ${v.modelo} ${v.anio}. ¿Sigue disponible?`),
       };
     }
     return fichas;

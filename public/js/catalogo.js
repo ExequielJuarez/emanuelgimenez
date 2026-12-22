@@ -93,6 +93,7 @@
   buscar.addEventListener("keydown", (e) => { if (e.key === "Enter") buscar.blur(); });
 
   // Botones de opción única (pestañas de categoría, condición, año, transmisión)
+  // El selector apunta solo a los botones: las tarjetas de los autos también tienen data-anio
   function grupoBotones(selector, clave) {
     const botones = $$(selector);
     const marcar = (valor) => botones.forEach((b) => {
@@ -104,10 +105,10 @@
     marcar(filtro[clave]);
     return marcar;
   }
-  const marcarCat = grupoBotones("[data-cat]", "cat");
-  const marcarCond = grupoBotones("[data-cond]", "cond");
-  const marcarAnio = grupoBotones("[data-anio]", "anio");
-  const marcarTrans = grupoBotones("[data-trans]", "trans");
+  const marcarCat = grupoBotones(".cat-tab[data-cat]", "cat");
+  const marcarCond = grupoBotones(".chip-filtro[data-cond]", "cond");
+  const marcarAnio = grupoBotones(".chip-filtro[data-anio]", "anio");
+  const marcarTrans = grupoBotones(".chip-filtro[data-trans]", "trans");
 
   $("#fMarca").addEventListener("change", (e) => { filtro.marca = e.target.value; aplicar(); });
   $("#fOrden").addEventListener("change", (e) => { filtro.orden = e.target.value; aplicar(); });
