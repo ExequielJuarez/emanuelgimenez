@@ -50,6 +50,11 @@
     $("#fichaTrans").textContent = f.transmision;
     $("#fichaComb").textContent = f.combustible;
     $("#fichaDesc").textContent = f.descripcion;
+    $("#fichaCredito").hidden = !f.ilustrativa;
+    if (f.ilustrativa) {
+      $("#fichaCreditoLink").textContent = `Foto: ${f.ilustrativa.autor} (${f.ilustrativa.licencia})`;
+      $("#fichaCreditoLink").href = f.ilustrativa.fuente;
+    }
     $("#fichaAsesor").dataset.motivo = f.motivo;
     $("#fichaAsesor").dataset.vehiculo = id;
     abrirModal(modalFicha);

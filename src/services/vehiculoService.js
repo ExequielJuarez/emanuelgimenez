@@ -3,6 +3,7 @@ const path = require("path");
 const { Op } = require("sequelize");
 const db = require("../model/database/models");
 const { precio, precioAuto } = require("../helpers/formato");
+const fotoDeModelo = require("../helpers/fotosModelo");
 
 const MAX_IMAGENES = 10;
 const SIN_FOTO = "/img/sin-foto.svg";
@@ -90,7 +91,11 @@ module.exports = {
       ...conImagenes,
       order: [["destacado", "DESC"], ["id", "ASC"], ...conImagenes.order],
     });
-    return lista.map(aObjeto);
+    // Las que todavía no tienen fotos propias muestran una foto ilustrativa del mismo modelo
+    return lista.map(aObjeto).map((v) => {
+      const foto = v.imagenes.length ? null : fotoDeModelo(v);
+      return foto ? { ...v, imagen: foto.url, ilustrativa: foto } : v;
+    });
   },
 
   // Listas para armar los filtros
@@ -124,7 +129,8 @@ module.exports = {
         transmision: v.transmision,
         combustible: v.combustible,
         descripcion: v.descripcion || "",
-        imagenes: v.imagenes.length ? v.imagenes.map((i) => i.url) : [SIN_FOTO],
+        imagenes: v.imagenes.length ? v.imagenes.map((i) => i.url) : [v.imagen],
+        ilustrativa: v.ilustrativa || null,
         motivo: `${v.anio} ${v.marca} ${v.modelo}${Number(v.precio) > 0 ? ` (${precio(v.precio)})` : ""}`,
       };
     }

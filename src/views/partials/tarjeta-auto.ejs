@@ -19,6 +19,7 @@
   <button type="button" class="auto__foto" data-ficha="<%= v.id %>" aria-label="Ver ficha: <%= v.marca %> <%= v.modelo %>">
     <img src="<%= fotos[0] %>" alt="<%= v.marca %> <%= v.modelo %> <%= v.anio %>" <%- i < 4 ? 'fetchpriority="high"' : 'loading="lazy"' %> decoding="async" width="900" height="600">
     <% if (v.condicion === '0km') { %><span class="auto__cero">0 km</span><% } %>
+    <% if (v.ilustrativa) { %><span class="auto__ilustrativa">Foto ilustrativa</span><% } %>
   </button>
   <% if (fotos.length > 1) { %>
     <div class="auto__miniaturas">
