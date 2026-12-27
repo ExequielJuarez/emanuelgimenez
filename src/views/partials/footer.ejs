@@ -1,24 +1,36 @@
 </main>
 <% const c = concesionaria; %>
 
-<%# ═════════ Pie azul cobalto ═════════ %>
+<%# ═════════ Pie ═════════ %>
 <footer class="footer" id="contacto">
   <div class="contenedor">
     <div class="footer__arriba">
       <div class="footer__marca">
-        <p class="footer__nombre">EMANUEL GIMENEZ</p>
-        <p class="footer__sub">AUTOMOTORES</p>
-        <p class="footer__horario"><%= c.horarios %> &bull; <%= c.sabados %></p>
+        <%- include('logo') %>
+        <p>Todas las marcas en un solo lugar.</p>
       </div>
-      <div class="footer__botones">
-        <a href="<%= c.instagram %>" target="_blank" rel="noopener noreferrer" class="btn btn--azul"><%- icono('instagram', 'icono--naranja') %>Instagram</a>
-        <button type="button" class="btn btn--naranja" data-asesor="Consulta General desde Contacto"><%- icono('message-circle') %>Consultar con asesor</button>
+      <nav class="footer__col" aria-label="Secciones">
+        <h2>Secciones</h2>
+        <a href="/vehiculos">Vehículos</a>
+        <a href="/#financiacion">Financiación y permutas</a>
+        <a href="/#nosotros">Nosotros</a>
+        <a href="/#ubicacion">Ubicación</a>
+      </nav>
+      <div class="footer__col">
+        <h2>Contacto</h2>
+        <a href="tel:<%= c.telefonoCompleto.replace(/[^+0-9]/g, '') %>"><%= c.telefono %></a>
+        <a href="<%= c.whatsapp() %>" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="<%= c.instagram %>" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <button type="button" data-asesor="Consulta General desde Contacto">Consultar con asesor</button>
+      </div>
+      <div class="footer__col">
+        <h2>Horarios</h2>
+        <p><%= c.horarios %></p>
+        <p><%= c.sabados %></p>
+        <p><%= c.direccion %>, <%= c.ciudad %></p>
       </div>
     </div>
-    <div class="footer__abajo">
-      <p>&copy; <%= new Date().getFullYear() %> <%= c.nombre %>. Todos los derechos reservados.</p>
-      <p><%= c.pais %></p>
-    </div>
+    <p class="footer__abajo">&copy; <%= new Date().getFullYear() %> <%= c.nombre %>. Todos los derechos reservados.</p>
   </div>
 </footer>
 

@@ -21,6 +21,7 @@
     </nav>
 
     <div class="header__acciones">
+      <a href="<%= concesionaria.instagram %>" target="_blank" rel="noopener noreferrer" class="icono-btn header__ig" aria-label="Instagram"><%- icono('instagram') %></a>
       <a href="<%= concesionaria.whatsapp() %>" target="_blank" rel="noopener" class="btn btn--naranja header__wa" aria-label="Escribinos por WhatsApp">
         <%- icono('whatsapp') %><span>WhatsApp</span>
       </a>
@@ -44,6 +45,7 @@
     <% }) %>
   </nav>
   <button type="button" class="btn btn--naranja btn--bloque" data-asesor="Asesoramiento Comercial"><%- icono('message-circle') %>Consultar con asesor</button>
+  <a href="<%= concesionaria.instagram %>" target="_blank" rel="noopener noreferrer" class="btn btn--linea btn--bloque"><%- icono('instagram') %>Instagram</a>
   <div class="drawer__pie">
     <span><%- icono('clock') %><%= concesionaria.horarios %> &bull; <%= concesionaria.sabados %></span>
   </div>

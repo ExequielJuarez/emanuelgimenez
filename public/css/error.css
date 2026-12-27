@@ -11,18 +11,15 @@
   text-align: center;
 }
 .error__codigo {
-  font-family: var(--fuente-racing);
-  font-weight: 900;
-  font-style: italic;
+  font-family: var(--fuente-titulo);
+  font-weight: 700;
   font-size: clamp(4rem, 20vw, 7rem);
   line-height: 1;
   color: var(--naranja);
 }
 .error h1 {
-  font-family: var(--fuente-racing);
-  font-weight: 900;
-  font-style: italic;
-  text-transform: uppercase;
+  font-family: var(--fuente-titulo);
+  font-weight: 700;
   font-size: 1.75rem;
   color: var(--azul-oscuro);
 }

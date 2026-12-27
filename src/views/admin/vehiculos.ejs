@@ -80,7 +80,7 @@
           </button>
         </div>
         <div class="auto__acciones">
-          <a href="/admin/vehiculos/<%= v.id %>/editar" class="btn btn--gris btn--chico"><%- icono('edit') %>Editar</a>
+          <a href="/admin/vehiculos/<%= v.id %>/editar" class="btn btn--gris btn--chico" aria-label="Editar <%= v.marca %> <%= v.modelo %>"><%- icono('edit') %><span>Editar</span></a>
           <form action="/admin/vehiculos/<%= v.id %>?_method=DELETE" method="POST" data-confirmar="Se va a borrar «<%= v.marca %> <%= v.modelo %>» con todas sus fotos. Si solo se vendió, podés ocultarlo en vez de borrarlo.">
             <button type="submit" class="icono-btn icono-btn--peligro" aria-label="Eliminar <%= v.marca %> <%= v.modelo %>"><%- icono('trash') %></button>
           </form>

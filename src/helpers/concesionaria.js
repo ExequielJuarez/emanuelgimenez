@@ -23,6 +23,9 @@ module.exports = {
   trayectoria: "+10 años",
   unidadesEntregadas: "+850",
   instagram: "https://www.instagram.com/emanuelgimenez_automotores/",
+  instagramUsuario: "@emanuelgimenez_automotores",
+  // Se actualiza a mano (perfil de Instagram, diciembre de 2026: 16,8 mil)
+  instagramSeguidores: "+16 mil",
   whatsappNumero,
   // Arma el link de WhatsApp con un mensaje ya escrito
   whatsapp: (mensaje = `Hola ${nombre}! Quiero consultar con un asesor.`) =>

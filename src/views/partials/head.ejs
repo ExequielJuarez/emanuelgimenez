@@ -6,14 +6,19 @@
   <title><%= concesionaria.nombre %> | <%= titulo %></title>
   <meta name="description" content="<%= locals.descripcion || 'Emanuel Gimenez Automotores: usados seleccionados y 0km multimarca. Tomamos tu usado en parte de pago y financiamos hasta en 48 cuotas fijas.' %>">
   <meta name="theme-color" content="#062896">
-  <meta property="og:title" content="<%= concesionaria.nombre %> | <%= titulo %>">
+  <%# Vista previa al compartir en WhatsApp, Instagram y Facebook (la imagen necesita la dirección completa) %>
+  <meta property="og:title" content="<%= locals.ogTitulo || `${concesionaria.nombre} | ${titulo}` %>">
+  <meta property="og:description" content="<%= locals.ogDescripcion || locals.descripcion || 'Todas las marcas en un solo lugar: 0 km y usados. Tomamos tu usado en parte de pago y financiamos hasta en 48 cuotas fijas.' %>">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="/img/portada/portada.webp">
+  <meta property="og:site_name" content="<%= concesionaria.nombre %>">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:image" content="<%= origen %><%= locals.ogImagen || '/img/portada/salon.webp' %>">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&family=Exo+2:ital,wght@1,700;1,900&display=swap" rel="stylesheet">
 
   <%# Si una foto no existe, se muestra la imagen neutra de "sin foto" %>
   <script>document.addEventListener('error', function (e) { var i = e.target; if (i.tagName === 'IMG' && !i.dataset.sinFoto) { i.dataset.sinFoto = '1'; i.src = '/img/sin-foto.svg'; } }, true);</script>

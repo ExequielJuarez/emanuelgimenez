@@ -1,5 +1,6 @@
 const vehiculoService = require("../services/vehiculoService");
 const clienteService = require("../services/clienteService");
+const { precioAuto } = require("../helpers/formato");
 
 // Orden de vitrina: destacadas, después las que tienen fotos, después con precio cargado, y las más nuevas
 const ordenarVitrina = (lista) =>
@@ -11,6 +12,10 @@ const ordenarVitrina = (lista) =>
       b.anio - a.anio ||
       a.id - b.id
   );
+
+// Categorías que tienen unidades publicadas
+const categoriasCon = (vehiculos) =>
+  vehiculoService.CATEGORIAS.map((c) => ({ ...c, cantidad: vehiculos.filter((v) => v.categoria === c.clave).length })).filter((c) => c.cantidad);
 
 module.exports = {
   // GET / → portada, destacados, financiación, nosotros, clientes y ubicación
@@ -28,6 +33,7 @@ module.exports = {
         // "Últimos ingresos": lo último que se cargó en el panel
         ultimosIngresos: [...vehiculos].sort((a, b) => b.id - a.id).slice(0, 12),
         totalVehiculos: vehiculos.length,
+        categorias: categoriasCon(vehiculos),
         // Datos para la ficha (modal) que arma el JS del navegador
         fichas: vehiculoService.fichas(vehiculos),
         // Fotos de clientes (si no hay, la sección no se muestra)
@@ -42,13 +48,20 @@ module.exports = {
   async catalogo(req, res, next) {
     try {
       const vehiculos = ordenarVitrina(await vehiculoService.publicados());
-      const categorias = vehiculoService.CATEGORIAS.map((c) => ({ ...c, cantidad: vehiculos.filter((v) => v.categoria === c.clave).length })).filter((c) => c.cantidad);
+      const categorias = categoriasCon(vehiculos);
       const marcas = [...new Set(vehiculos.map((v) => v.marca))].sort((a, b) => a.localeCompare(b, "es"));
       // Precios para la barra "precio máximo" (los que dicen "Consultar precio" no cuentan)
       const precios = vehiculos.map((v) => v.precio).filter((p) => p > 0);
       // Rangos de año: los 2 últimos años · los 2 anteriores · más viejos
+      // Link compartido de una unidad (/vehiculos?ficha=12): la vista previa muestra ese auto
+      const compartido = vehiculos.find((v) => String(v.id) === String(req.query.ficha || ""));
+      const vistaPrevia = compartido && {
+        ogTitulo: `${compartido.marca} ${compartido.modelo} ${compartido.anio} | ${precioAuto(compartido.precio)}`,
+        ogImagen: compartido.imagenes.length ? compartido.imagenes[0].url : compartido.imagen,
+      };
       const anio = Math.max(new Date().getFullYear(), ...vehiculos.map((v) => v.anio));
       res.render("vehiculos", {
+        ...vistaPrevia,
         titulo: "Vehículos disponibles",
         descripcion: "Todo el stock de Emanuel Gimenez Automotores: autos, camionetas y utilitarios seleccionados, con financiación y permuta.",
         estilo: ["inicio", "catalogo"],

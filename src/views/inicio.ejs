@@ -2,110 +2,79 @@
 <%- include('partials/header') %>
 <% const c = concesionaria; %>
 
-<%# ═════════ 1. Buscar en el stock ═════════ %>
-<div id="inicio" class="buscar-stock">
-  <form class="contenedor buscar-stock__barra" action="/vehiculos" method="GET" role="search">
-    <label class="buscar-stock__campo">
-      <%- icono('search') %>
-      <span class="sr-only">Buscar en el stock</span>
-      <input type="search" name="q" placeholder="Buscar en el stock" autocomplete="off" enterkeyhint="search">
-    </label>
-    <a href="/vehiculos" class="buscar-stock__ver">Ver catálogo<%- icono('arrow-right') %></a>
-  </form>
-</div>
-
-<%# ═════════ 2. Portada con video (sin audio) ═════════ %>
-<section class="portada">
-  <%# Mientras carga el video (o si no se puede reproducir) se ve la foto %>
-  <video class="portada__fondo" id="portadaVideo" data-video-fondo autoplay muted loop playsinline disablepictureinpicture preload="auto" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1">
-    <source src="/video/portada.mp4" type="video/mp4">
-  </video>
-  <div class="portada__degrade"></div>
-
-  <div class="contenedor portada__contenido">
-    <h1 class="portada__titulo">Concesionaria <span>Automotor</span></h1>
+<%# ═════════ 1. Portada: video del salón + buscador ═════════ %>
+<section class="hero" id="inicio">
+  <div class="hero__video">
+    <%# Mientras carga el video (o si no se puede reproducir) se ve la foto del salón %>
+    <video id="portadaVideo" data-video-fondo autoplay muted loop playsinline disablepictureinpicture preload="auto" poster="/img/portada/salon.webp" aria-hidden="true" tabindex="-1">
+      <source src="/video/portada.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="contenedor hero__contenido">
+    <h1>Todas las marcas en un solo lugar</h1>
     <p>Vehículos verificados y listos para transferir en el acto. Tomamos tu usado en parte de pago y financiamos hasta en 48 cuotas fijas.</p>
 
-    <div class="portada__botones">
-      <a href="/vehiculos" class="btn-portada btn-portada--naranja"><%- icono('car') %><span>Ver Stock</span></a>
-    </div>
+    <form class="buscador" action="/vehiculos" method="GET" role="search">
+      <label class="buscador__campo">
+        <%- icono('search') %>
+        <span class="sr-only">Buscar en el stock</span>
+        <input type="search" name="q" placeholder="Marca o modelo" autocomplete="off" enterkeyhint="search">
+      </label>
+      <button type="submit" class="btn btn--naranja">Buscar</button>
+    </form>
+
+    <nav class="hero__categorias" aria-label="Categorías">
+      <a href="/vehiculos">Ver todo (<%= totalVehiculos %>)</a>
+      <% categorias.forEach(cat => { %><a href="/vehiculos?categoria=<%= cat.clave %>"><%= cat.nombre %></a><% }) %>
+    </nav>
   </div>
 </section>
+
+<%# ═════════ 2. Condiciones (para cambiar las frases, editar esta lista) ═════════ %>
+<% const frases = ['Hasta 48 cuotas fijas', 'Tomamos tu usado en parte de pago', '0 km y usados seleccionados', 'Te respondemos en el día']; %>
+<ul class="contenedor condiciones">
+  <% frases.forEach((f) => { %><li><%- icono('check-circle') %><%= f %></li><% }) %>
+</ul>
 
 <%# ═════════ 3. Unidades disponibles y últimos ingresos ═════════ %>
 <%- include('partials/carrusel-unidades', { id: 'destacados', tituloSeccion: 'Unidades disponibles', unidades: masEnStock, total: totalVehiculos }) %>
 <%- include('partials/carrusel-unidades', { id: 'ingresos', tituloSeccion: 'Últimos ingresos', unidades: ultimosIngresos, total: 0, lazy: true }) %>
 
-<%# ═════════ Cinta de texto en movimiento (para cambiar las frases, editar esta lista) ═════════ %>
-<% const frases = ['Tu auto en cuotas fijas', 'Tomamos tu usado en parte de pago', '0 km y usados seleccionados', 'Financiamos hasta en 48 cuotas', 'Te respondemos en el día']; %>
-<div class="cinta">
-  <div class="cinta__pista">
-    <%# Van dos grupos iguales para que el movimiento no tenga corte (los lectores de pantalla leen uno solo) %>
-    <% [0, 1].forEach((g) => { %>
-      <ul class="cinta__grupo" <%- g ? 'aria-hidden="true"' : '' %>>
-        <% frases.forEach((f) => { %><li><%= f %></li><% }) %>
-      </ul>
-    <% }) %>
-  </div>
-</div>
-
 <%# ═════════ 4. Financiación y permutas + formulario con un asesor ═════════ %>
-<section id="financiacion" class="banda">
-  <div class="contenedor financiacion">
+<section id="financiacion" class="financiacion">
+  <div class="contenedor financiacion__grilla">
     <div class="financiacion__texto">
-      <span class="sobretitulo sobretitulo--naranja">Facilidades comerciales</span>
-      <h2 class="titulo-seccion">Financiación a medida y <span>toma de permutas</span></h2>
+      <h2 class="titulo-seccion">Financiación a medida y toma de permutas</h2>
       <p class="seccion__bajada">Un asesor te arma la mejor propuesta según tu anticipo o tu vehículo actual, sin vueltas.</p>
-
-      <div class="beneficios">
-        <article class="beneficio">
-          <span class="beneficio__icono beneficio__icono--azul"><%- icono('badge-dollar-sign') %></span>
-          <div>
-            <h3>Financiación en cuotas fijas</h3>
-            <p>De 12 a 48 cuotas, con entrega mínima y solo con tu DNI.</p>
-          </div>
-        </article>
-        <article class="beneficio">
-          <span class="beneficio__icono beneficio__icono--naranja"><%- icono('refresh') %></span>
-          <div>
-            <h3>Tu usado en parte de pago</h3>
-            <p>Tomamos tu auto, camioneta o utilitario al mejor valor.</p>
-          </div>
-        </article>
-        <article class="beneficio">
-          <span class="beneficio__icono beneficio__icono--azul"><%- icono('check-circle') %></span>
-          <div>
-            <h3>Combiná usado + cuotas</h3>
-            <p>Te respondemos en el día.</p>
-          </div>
-        </article>
-      </div>
+      <dl class="beneficios">
+        <div>
+          <dt>Financiación en cuotas fijas</dt>
+          <dd>De 12 a 48 cuotas, con entrega mínima y solo con tu DNI.</dd>
+        </div>
+        <div>
+          <dt>Tu usado en parte de pago</dt>
+          <dd>Tomamos tu auto, camioneta o utilitario al mejor valor.</dd>
+        </div>
+        <div>
+          <dt>Combiná usado + cuotas</dt>
+          <dd>Te respondemos en el día.</dd>
+        </div>
+      </dl>
     </div>
 
-  </div>
-</section>
-
-<%# Formulario "Hablá con un asesor comercial": sección de ancho completo %>
-<section class="asesor-caja" aria-labelledby="asesorTitulo">
-  <div class="contenedor asesor-caja__grilla">
-    <div class="asesor-caja__intro">
-      <span class="asesor-caja__etq"><%- icono('message-circle') %>Atención directa</span>
-      <h2 id="asesorTitulo">Hablá con un asesor comercial</h2>
-      <p>Completá tus datos y un asesor te contacta con las opciones disponibles para vos.</p>
-    </div>
-
-    <div class="asesor-caja__form">
-      <form id="formFinanciacion" class="asesor-form" action="/consultas" method="POST" novalidate>
+    <div class="asesor-caja">
+      <h3 id="asesorCajaTitulo">Hablá con un asesor comercial</h3>
+      <form id="formFinanciacion" class="asesor-form" action="/consultas" method="POST" novalidate aria-labelledby="asesorCajaTitulo">
         <div class="asesor-form__fila">
-          <label class="campo-oscuro">
+          <label class="campo">
             <span>Nombre y Apellido *</span>
             <input type="text" name="nombre" required maxlength="80" autocomplete="name" placeholder="Ej. Martín Sosa">
-            <small data-error="nombre"></small>
+            <small class="campo__error" data-error="nombre"></small>
           </label>
-          <label class="campo-oscuro">
+          <label class="campo">
             <span>Teléfono / WhatsApp *</span>
             <input type="tel" name="telefono" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="Ej. 385 512-4490">
-            <small data-error="telefono"></small>
+            <small class="campo__error" data-error="telefono"></small>
           </label>
         </div>
 
@@ -116,10 +85,10 @@
           <label><input type="radio" name="motivo" value="Financiación + permuta"><span>Ambas</span></label>
         </fieldset>
 
-        <label class="campo-oscuro">
+        <label class="campo">
           <span>Vehículo de interés o consulta</span>
           <textarea name="mensaje" rows="3" maxlength="500" placeholder="Ej. Me interesa una Hilux 2023 y tengo un Corolla 2019 para entregar..."></textarea>
-          <small data-error="mensaje"></small>
+          <small class="campo__error" data-error="mensaje"></small>
         </label>
 
         <p class="asesor-form__aviso" id="financiacionAviso" role="alert" hidden></p>
@@ -130,47 +99,49 @@
         <%- icono('check-circle') %>
         <h3>¡Consulta enviada!</h3>
         <p>Ya recibimos tus datos. Un asesor te va a contactar a la brevedad.</p>
-        <button type="button" class="btn btn--azul btn--chico" id="financiacionOtra">Enviar otra consulta</button>
+        <button type="button" class="btn btn--azul" id="financiacionOtra">Enviar otra consulta</button>
       </div>
     </div>
   </div>
 </section>
 
 <%# ═════════ 5. Nuestra concesionaria ═════════ %>
-<section id="nosotros" class="portada nosotros" aria-labelledby="nosotrosTitulo">
-  <%# Video sin audio (mientras carga se ve la foto). Mismo estilo que la portada %>
-  <video class="portada__fondo" autoplay muted loop playsinline disablepictureinpicture preload="metadata" poster="/img/portada/portada.webp" aria-hidden="true" tabindex="-1" data-video-fondo>
-    <source src="/video/nosotros.mp4" type="video/mp4">
-  </video>
-  <div class="portada__degrade"></div>
-
-  <div class="contenedor portada__contenido">
-    <span class="sobretitulo sobretitulo--naranja">Quiénes somos</span>
-    <h2 id="nosotrosTitulo" class="portada__titulo">Nuestra <span>concesionaria</span></h2>
-    <p>En <strong><%= c.nombre %></strong> trabajamos con un compromiso claro: acercarte vehículos seleccionados con total transparencia, respaldo mecánico y gestoría propia para que disfrutes tu próxima unidad desde el primer día.</p>
-    <div class="nosotros__datos">
-      <div><strong><%= c.trayectoria %></strong><span>De trayectoria</span></div>
-      <div><strong><%= c.unidadesEntregadas %></strong><span>Unidades entregadas</span></div>
+<section id="nosotros" class="nosotros" aria-labelledby="nosotrosTitulo">
+  <div class="contenedor nosotros__grilla">
+    <div class="nosotros__video">
+      <%# Video sin audio, en su formato original (vertical) %>
+      <video autoplay muted loop playsinline disablepictureinpicture preload="metadata" poster="/img/portada/nosotros.webp" aria-hidden="true" tabindex="-1" data-video-fondo>
+        <source src="/video/nosotros.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div>
+      <h2 id="nosotrosTitulo" class="titulo-seccion">Nuestra concesionaria</h2>
+      <p class="seccion__bajada">En <strong><%= c.nombre %></strong> trabajamos con un compromiso claro: acercarte vehículos seleccionados con total transparencia, respaldo mecánico y gestoría propia para que disfrutes tu próxima unidad desde el primer día.</p>
+      <p class="nosotros__datos"><strong><%= c.trayectoria %></strong> de trayectoria y <strong><%= c.unidadesEntregadas %></strong> unidades entregadas.</p>
     </div>
   </div>
 </section>
 
-<%# ═════════ 6. Clientes: fotos de entregas (se cargan desde el panel) ═════════ %>
-<% if (clientes.length) { %>
-<section id="clientes" class="contenedor seccion seccion--clientes">
-  <div class="seccion__cab">
-    <div>
-      <span class="sobretitulo sobretitulo--naranja">Entregas recientes</span>
-      <h2 class="titulo-seccion">Familias que confían en nosotros</h2>
+<%# ═════════ 6. Clientes (fotos de entregas, se cargan desde el panel) + Instagram ═════════ %>
+<section id="clientes" class="entregas">
+  <div class="contenedor entregas__grilla">
+    <div class="entregas__texto">
+      <h2 class="titulo-seccion"><%= clientes.length ? 'Familias que confían en nosotros' : 'Seguinos en Instagram' %></h2>
+      <p class="seccion__bajada">Las entregas, los ingresos y cada unidad en video los mostramos en Instagram.</p>
+      <a href="<%= c.instagram %>" target="_blank" rel="noopener noreferrer" class="cuenta-ig">
+        <%- icono('instagram') %>
+        <span><strong><%= c.instagramUsuario %></strong><small><%= c.instagramSeguidores %> seguidores</small></span>
+        <%- icono('external') %>
+      </a>
+      <% if (clientes.length > 2) { %>
+        <div class="flechas">
+          <button type="button" class="flecha" data-clientes="-1" aria-label="Fotos anteriores"><%- icono('chevron-left') %></button>
+          <button type="button" class="flecha" data-clientes="1" aria-label="Fotos siguientes"><%- icono('chevron-right') %></button>
+        </div>
+      <% } %>
     </div>
-    <% if (clientes.length > 1) { %>
-      <div class="flechas flechas--clientes">
-        <button type="button" class="flecha" data-clientes="-1" aria-label="Fotos anteriores"><%- icono('chevron-left') %></button>
-        <button type="button" class="flecha" data-clientes="1" aria-label="Fotos siguientes"><%- icono('chevron-right') %></button>
-      </div>
-    <% } %>
-  </div>
 
+    <% if (clientes.length) { %>
   <ul class="clientes" id="clientesLista">
     <% clientes.forEach((cl, i) => { %>
       <li class="cliente">
@@ -180,8 +151,11 @@
       </li>
     <% }) %>
   </ul>
+    <% } %>
+  </div>
 </section>
 
+<% if (clientes.length) { %>
 <%# Visor de fotos de clientes %>
 <div class="modal visor" id="modalCliente" role="dialog" aria-modal="true" aria-label="Foto de cliente" hidden>
   <div class="visor__caja">
@@ -197,15 +171,19 @@
 <% } %>
 
 <%# ═════════ 7. Dónde encontrarnos ═════════ %>
-<section id="ubicacion" class="banda banda--gris ubicacion">
-  <div class="contenedor">
-    <span class="sobretitulo sobretitulo--naranja">Visitanos en nuestro salón</span>
-    <h2 class="titulo-seccion">Dónde encontrarnos</h2>
-  </div>
-  <%# El mapa se dibuja en la misma página (public/vendor/leaflet); lo arma inicio.js cuando se acerca a la pantalla %>
-  <div class="ubicacion__marco">
+<section id="ubicacion" class="ubicacion">
+  <div class="contenedor ubicacion__grilla">
+    <div class="ubicacion__datos">
+      <h2 class="titulo-seccion">Dónde encontrarnos</h2>
+      <dl>
+        <div><dt>Dirección</dt><dd><%= c.direccion %><br><%= c.ciudad %></dd></div>
+        <div><dt>Horarios</dt><dd><%= c.horarios %><br><%= c.sabados %></dd></div>
+        <div><dt>Teléfono</dt><dd><a href="tel:<%= c.telefonoCompleto.replace(/[^+0-9]/g, '') %>"><%= c.telefono %></a></dd></div>
+      </dl>
+      <a href="<%= c.mapaLink %>" target="_blank" rel="noopener" class="btn btn--azul btn--grande"><%- icono('map-pin') %>Abrir en Google Maps</a>
+    </div>
+    <%# El mapa se dibuja en la misma página (public/vendor/leaflet); lo arma inicio.js cuando se acerca a la pantalla %>
     <div class="ubicacion__mapa" id="mapa" role="region" aria-label="Mapa: <%= c.direccion %>, <%= c.ciudad %>" data-lat="<%= c.latitud %>" data-lng="<%= c.longitud %>" data-nombre="<%= c.nombre %>" data-v="<%= v %>"></div>
-    <a href="<%= c.mapaLink %>" target="_blank" rel="noopener" class="btn btn--naranja ubicacion__abrir"><%- icono('map-pin') %>Abrir en Google Maps</a>
   </div>
 </section>
 

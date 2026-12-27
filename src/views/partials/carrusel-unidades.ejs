@@ -1,6 +1,6 @@
 <%# Sección con un carrusel de unidades (inicio). Recibe: id, tituloSeccion, unidades, total (opcional), lazy (true = las fotos cargan al acercarse) %>
 <% if (unidades.length) { %>
-<section id="<%= id %>" class="mas-stock" aria-labelledby="<%= id %>Titulo">
+<section id="<%= id %>" class="mas-stock<%= locals.lazy ? ' mas-stock--gris' : '' %>" aria-labelledby="<%= id %>Titulo">
   <div class="contenedor mas-stock__cab">
     <h2 id="<%= id %>Titulo"><%= tituloSeccion %></h2>
     <a href="/vehiculos" class="mas-stock__ver">Ver todos<% if (locals.total) { %> (<%= total %>)<% } %><%- icono('arrow-right') %></a>

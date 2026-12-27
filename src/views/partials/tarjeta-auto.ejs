@@ -35,7 +35,7 @@
   <div class="auto__cuerpo">
     <h3 class="auto__titulo"><button type="button" data-ficha="<%= v.id %>"><%= nombre %></button></h3>
     <% if (version) { %><p class="auto__version"><%= version %></p><% } %>
-    <p class="auto__datos"><%= v.anio %></p>
+    <p class="auto__datos"><%= [v.anio, v.transmision, v.combustible].filter(Boolean).join(" · ") %></p>
     <div class="auto__pie">
       <strong class="auto__precio <%= Number(v.precio) > 0 ? '' : 'auto__precio--consultar' %>"><%= formatoPrecioAuto(v.precio) %></strong>
       <a class="auto__wa" href="<%= concesionaria.whatsapp(mensaje) %>" target="_blank" rel="noopener" aria-label="Consultar por WhatsApp: <%= v.marca %> <%= v.modelo %>"><%- icono('whatsapp') %></a>

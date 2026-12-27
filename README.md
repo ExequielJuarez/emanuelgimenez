@@ -2,9 +2,12 @@
 
 Showroom digital de la concesionaria + **panel de administración**.
 
-- **Inicio** (`/`): portada, carrusel de destacados (tarjetas con foto grande) + botón "Ver todos los vehículos",
-  banner "Vender mi auto", **Financiación y permutas** con formulario de asesor (guarda la consulta y abre WhatsApp),
-  **Nuestra concesionaria**, **Clientes** (fotos de entregas) y **Dónde encontrarnos** (datos + mapa).
+- **Inicio** (`/`): portada con el video del salón y buscador, condiciones, carruseles de unidades, financiación y
+  permutas con formulario de asesor (llega a Mensajes), **Nuestra concesionaria**, entregas + Instagram y
+  **Dónde encontrarnos** (dirección, horarios, teléfono y mapa).
+- **Compartir una unidad**: botón "Compartir" en la ficha; el link `/vehiculos?ficha=ID` abre ese auto y muestra su foto
+  y precio en la vista previa de WhatsApp o Instagram (con `APP_URL` completo en el servidor publicado).
+- **Estilo**: colores, tipografía (Archivo; Exo 2 solo en el logo), bordes y sombras se cambian arriba de `public/css/base.css`.
 - **Catálogo** (`/vehiculos`): todo el stock agrupado por categoría (autos, camionetas, utilitarios, camiones) con
   filtros de búsqueda, categoría, marca, año, transmisión y precio máximo, y orden. En PC los filtros van al costado;
   en el celular, arriba (se despliegan). `?categoria=camionetas` abre con esa categoría.

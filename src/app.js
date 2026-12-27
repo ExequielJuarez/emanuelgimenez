@@ -59,6 +59,8 @@ app.locals.motivoVehiculo = (v) => `${v.anio} ${v.marca} ${v.modelo}${Number(v.p
 
 app.use((req, res, next) => {
   res.locals.currentPath = req.path;
+  // Dirección pública de la web (para la vista previa al compartir un link)
+  res.locals.origen = (process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
   // Mensaje de un solo uso (se muestra como aviso y se borra)
   res.locals.flash = req.session.flash || null;
   res.locals.flashTipo = req.session.flashTipo || "ok";

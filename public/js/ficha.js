@@ -57,6 +57,8 @@
     }
     $("#fichaAsesor").dataset.motivo = f.motivo;
     $("#fichaAsesor").dataset.vehiculo = id;
+    $("#fichaCompartir").dataset.id = id;
+    $("#fichaCompartir span").textContent = "Compartir";
     abrirModal(modalFicha);
     contarVista(id);
   }
@@ -78,8 +80,29 @@
     const el = e.target.closest("[data-ficha]");
     if (el && !e.target.closest("[data-asesor]")) abrirFicha(el.dataset.ficha, Number(el.dataset.fotoInicial) || 0);
   });
+  // Compartir la unidad: en el celular abre el menú del sistema (WhatsApp, Instagram…); en PC copia el link
+  $("#fichaCompartir").addEventListener("click", async (e) => {
+    const boton = e.currentTarget;
+    const f = fichas[boton.dataset.id];
+    const url = `${location.origin}/vehiculos?ficha=${encodeURIComponent(boton.dataset.id)}`;
+    const tactil = window.matchMedia("(pointer: coarse)").matches;
+    if (navigator.share && tactil) {
+      navigator.share({ title: f.titulo, text: `${f.titulo} · ${f.precio}`, url }).catch(() => {});
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      $("span", boton).textContent = "Link copiado";
+    } catch {
+      window.prompt("Copiá el link de la unidad:", url);
+    }
+  });
   $("#fichaAsesor").addEventListener("click", (e) => {
     cerrarModal(modalFicha, { devolverFoco: false });
     abrirAsesor(e.currentTarget.dataset.motivo, e.currentTarget.dataset.vehiculo);
   });
+
+  // Link compartido (/vehiculos?ficha=12): abre esa unidad al entrar
+  const compartida = new URLSearchParams(location.search).get("ficha");
+  if (compartida) abrirFicha(compartida);
 })();
