@@ -6,7 +6,7 @@
       <button type="button" class="icono-btn icono-btn--claro" data-cerrar aria-label="Cerrar"><%- icono('x') %></button>
     </div>
 
-    <form class="asesor" id="formAsesor" action="/consultas" method="POST" novalidate data-whatsapp="<%= concesionaria.whatsappNumero %>" data-concesionaria="<%= concesionaria.nombre %>">
+    <form class="asesor" id="formAsesor" action="/consultas" method="POST" novalidate>
       <div class="asesor__motivo">
         <span>Unidad / Motivo:</span>
         <p id="asesorMotivo"></p>
@@ -20,7 +20,7 @@
         <small class="campo__error" data-error="nombre"></small>
       </label>
       <label class="campo">
-        <span>WhatsApp / Teléfono *</span>
+        <span>Teléfono *</span>
         <input type="tel" name="telefono" required maxlength="20" autocomplete="tel" inputmode="tel" placeholder="Ej: 385 444-8821">
         <small class="campo__error" data-error="telefono"></small>
       </label>
@@ -33,7 +33,6 @@
 
       <div class="asesor__botones">
         <button type="submit" class="btn btn--naranja btn--bloque"><%- icono('send') %>Enviar Consulta</button>
-        <button type="button" class="btn btn--verde btn--bloque" id="asesorWhatsapp"><%- icono('message-circle') %>Iniciar chat por WhatsApp</button>
       </div>
     </form>
 

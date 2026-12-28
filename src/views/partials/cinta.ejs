@@ -1,0 +1,11 @@
+<%# Barra de texto en movimiento (inicio). Recibe: textos (lista) e inversa (true = se mueve hacia la derecha).
+    La duración sale del largo del texto, así todas las barras van a la misma velocidad %>
+<% const segundos = Math.round((textos.join('').length * 10 + textos.length * 54) / 35); %>
+<div class="cinta <%= locals.inversa ? 'cinta--inversa' : '' %>" style="--duracion: <%= segundos %>s">
+  <div class="cinta__pista">
+    <%# Van dos grupos iguales para que el movimiento no tenga corte (los lectores de pantalla leen uno solo) %>
+    <% [0, 1].forEach((g) => { %>
+      <ul class="cinta__grupo" <%- g ? 'aria-hidden="true"' : '' %>><% textos.forEach((t) => { %><li><%= t %></li><% }) %></ul>
+    <% }) %>
+  </div>
+</div>

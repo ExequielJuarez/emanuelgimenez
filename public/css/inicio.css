@@ -1,6 +1,14 @@
 /* ═══════════════════════════════════════════════════════════
-   INICIO · portada, destacados, financiación, nosotros, clientes y ubicación
+   INICIO · portada, usados, cero kilómetros, consultas, clientes y ubicación
    ═══════════════════════════════════════════════════════════ */
+
+/* Letra angosta y gruesa de los títulos del inicio */
+.portada__titulo, .mas-stock h2, .mas-stock .auto__titulo button, .mas-stock .auto__precio {
+  font-family: "Mona Sans", var(--fuente);
+  font-stretch: 75%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
 
 /* ═════════ 1. PORTADA ═════════ */
 .portada {
@@ -8,109 +16,32 @@
   isolation: isolate;
   display: flex;
   align-items: flex-end;
-  min-height: 17rem;
+  /* Arranca arriba de todo, por debajo del header transparente */
+  margin-top: calc(-1 * (var(--alto-header) + env(safe-area-inset-top)));
+  min-height: clamp(26rem, 130vw, 34rem);
   background: var(--azul-oscuro);
   color: var(--blanco);
   overflow: hidden;
 }
 /* Video de fondo: cubre toda la portada (se recorta lo que sobra) */
-.portada__fondo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -2;
-  opacity: 0.7;
-  pointer-events: none;
-}
-.portada__degrade {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(to top, var(--azul-oscuro) 0%, rgba(3, 23, 92, 0.5) 50%, rgba(3, 23, 92, 0.25) 100%);
-}
-.portada__contenido {
-  padding-top: 3rem;
-  padding-bottom: 2rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.875rem;
-}
-.portada__contenido > * { max-width: 42rem; }
-
-
-.portada h1, .portada__titulo {
-  font-family: var(--fuente-racing);
-  font-weight: 900;
-  font-style: italic;
-  text-transform: uppercase;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
-  font-size: clamp(1.875rem, 8.5vw, 3.75rem);
-}
-.portada h1 span, .portada__titulo span { color: var(--naranja); }
-.portada p {
-  color: var(--azul-texto);
-  font-size: 0.9375rem;
-  line-height: 1.6;
-  max-width: 36rem;
-}
-
-.portada__botones {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  width: 100%;
-  padding-top: 0.5rem;
-}
-.btn-portada {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 3.25rem;
-  padding: 0.875rem 1.25rem;
-  border-radius: var(--radio-l);
-  font-family: var(--fuente-racing);
-  font-weight: 800;
-  font-style: italic;
-  text-transform: uppercase;
-  font-size: 1rem;
-  transition: background-color var(--transicion), transform 0.1s ease;
-  touch-action: manipulation;
-}
-.btn-portada .icono { width: 1.25rem; height: 1.25rem; }
-.btn-portada:active { transform: scale(0.98); }
-.btn-portada--naranja { background: var(--naranja); color: var(--blanco); box-shadow: var(--sombra-naranja); }
-.btn-portada--blanco { background: rgba(255, 255, 255, 0.95); color: var(--azul-oscuro); border: 2px solid var(--blanco); box-shadow: var(--sombra-m); }
-@media (hover: hover) {
-  .btn-portada--naranja:hover { background: var(--naranja-oscuro); }
-  .btn-portada--blanco:hover { background: var(--blanco); }
-}
-
-/* Celular: portada baja, con el texto y el botón más compactos */
-@media (max-width: 639px) {
-  .portada__contenido { padding-top: 1rem; padding-bottom: 1rem; gap: 0.5rem; }
-  .portada p { font-size: 0.875rem; line-height: 1.45; }
-  .portada__botones { padding-top: 0.25rem; }
-  .btn-portada { min-height: 2.75rem; padding-block: 0.5rem; }
-}
+.portada__fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; pointer-events: none; }
+/* Sombra suave arriba (logo y menú) y abajo (título) para que se lean sobre el video */
+.portada__degrade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, rgba(3, 13, 50, 0.55) 0, rgba(3, 13, 50, 0) 9rem), linear-gradient(to top, rgba(3, 13, 50, 0.6) 0, rgba(3, 13, 50, 0) 65%); }
+.portada__contenido { padding-top: calc(var(--alto-header) + 1rem); padding-bottom: 0.25rem; }
+.portada__titulo { max-width: 5.5em; font-size: clamp(2.75rem, 14.5vw, 4.5rem); line-height: 0.98; }
 @media (min-width: 640px) {
-  .portada { min-height: 32rem; }
-  .portada__contenido { padding-bottom: 3rem; gap: 1rem; }
-  .portada p { font-size: 1.125rem; }
-  .portada__botones { display: flex; flex-wrap: wrap; gap: 1rem; width: auto; }
-  .btn-portada { font-size: 1.125rem; padding: 1rem 2.25rem; }
+  .portada { min-height: 36rem; }
+  .portada__contenido { padding-bottom: 1.5rem; }
+  .portada__titulo { max-width: 6.2em; text-wrap: balance; }
 }
 @media (min-width: 1024px) {
-  .portada { min-height: 34.5rem; }
+  .portada { min-height: min(46rem, 86vh); }
+  .portada__contenido { padding-bottom: 2.5rem; }
+  .portada__titulo { font-size: clamp(4.5rem, 7vw, 6.5rem); }
 }
 /* Celular acostado: que la portada no tape toda la pantalla */
 @media (max-height: 500px) and (orientation: landscape) {
   .portada { min-height: 100vh; min-height: 100svh; }
-  .portada__contenido { padding-top: 1.5rem; padding-bottom: 1.5rem; }
 }
 
 /* ═════════ SECCIONES ═════════ */
@@ -199,7 +130,7 @@
 }
 
 /* ═════════ TARJETA DE UNIDAD (Más en stock y catálogo) ═════════
-   Foto · 3 miniaturas (+N) · modelo · versión · año · precio + WhatsApp */
+   Foto · 3 miniaturas (+N) · modelo · versión · año · precio + Consultar */
 .auto {
   display: flex;
   flex-direction: column;
@@ -229,9 +160,10 @@
 .auto__pie { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding-top: 0.625rem; }
 .auto__precio { font-size: 1rem; font-weight: 800; color: var(--texto); white-space: nowrap; }
 .auto__precio--consultar { font-size: 0.8125rem; color: var(--azul); }
-.auto__wa { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 0; background: #eef2ff; color: var(--azul); transition: background-color var(--transicion), color var(--transicion); }
-.auto__wa .icono { width: 1.15rem; height: 1.15rem; }
-@media (hover: hover) { .auto__wa:hover { background: var(--verde); color: var(--blanco); } }
+/* "Consultar" abre el formulario con el auto ya cargado. En el celular va debajo del precio, a lo ancho */
+.auto__consultar { text-align: center; min-height: 2.5rem; padding: 0.5rem 0.875rem; border-radius: 0; background: var(--naranja); color: var(--blanco); font-size: 0.8125rem; font-weight: 700; transition: background-color var(--transicion); }
+@media (hover: hover) { .auto__consultar:hover { background: var(--azul); } }
+@media (max-width: 639px) { .cat-grilla .auto__pie { flex-direction: column; align-items: stretch; } }
 @media (min-width: 640px) {
   .auto__titulo button { font-size: 1.0625rem; }
   .auto__precio { font-size: 1.0625rem; }
@@ -470,28 +402,9 @@
 /* ═════════ BANDAS (secciones de ancho completo) ═════════ */
 .banda { padding: 3.5rem 0; background: var(--blanco); border-top: 1px solid var(--borde); }
 .banda--gris { background: #f8fafc; }
-.seccion__bajada { margin-top: 0.75rem; font-size: 0.9375rem; line-height: 1.65; color: var(--texto-suave); max-width: 40rem; }
-.seccion__bajada strong { color: var(--texto); }
 @media (min-width: 1024px) {
   .banda { padding: 5rem 0; }
-  .seccion__bajada { font-size: 1.0625rem; }
 }
-
-/* ═════════ 4. FINANCIACIÓN + ASESOR ═════════ */
-@media (max-width: 1023px) { #financiacion { padding-top: 1.5rem; } }
-.financiacion { display: grid; gap: 2rem; align-items: center; }
-.financiacion .titulo-seccion span { color: var(--azul-vivo); }
-/* Recuadros bajitos: ícono a la izquierda, título y una línea de texto */
-.beneficios { display: grid; gap: 0.625rem; margin-top: 1.25rem; }
-.beneficio { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--borde); border-radius: var(--radio-l); background: #f8fafc; }
-.beneficio__icono { display: grid; place-items: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 0.625rem; color: var(--blanco); }
-.beneficio__icono .icono { width: 1.25rem; height: 1.25rem; }
-.beneficio__icono--azul { background: var(--azul); }
-.beneficio__icono--naranja { background: var(--naranja); }
-.beneficio h3 { font-size: 0.9375rem; font-weight: 800; line-height: 1.3; color: var(--texto); }
-.beneficio p { margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.4; color: var(--texto-suave); }
-@media (min-width: 640px) { .beneficios { grid-template-columns: repeat(3, minmax(0, 1fr)); } .beneficio { align-items: flex-start; } }
-@media (max-width: 1023px) { #financiacion { padding-bottom: 2rem; } }
 
 /* Formulario del asesor: sección azul de lado a lado (en PC, texto a la izquierda y formulario a la derecha) */
 .asesor-caja {
@@ -568,30 +481,7 @@
 .asesor-caja__listo a { color: var(--blanco); font-weight: 700; text-decoration: underline; }
 .asesor-caja__listo .btn { margin-top: 0.5rem; }
 
-/* ═════════ 5. NUESTRA CONCESIONARIA ═════════ */
-/* Usa los estilos de la portada (video de fondo con el texto encima) */
-.nosotros { min-height: 26rem; }
-.nosotros .portada__degrade { background: linear-gradient(to top, var(--azul-oscuro) 0%, rgba(3, 23, 92, 0.72) 55%, rgba(3, 23, 92, 0.25) 100%); }
-/* Abajo del video hay menos texto propio: así su cartel queda arriba del título y no detrás */
-.nosotros .portada__fondo { object-position: center bottom; }
-.nosotros p strong { color: var(--blanco); }
-.nosotros__datos { display: flex; gap: 1.5rem; padding-top: 0.5rem; }
-.nosotros__datos > div + div { padding-left: 1.5rem; border-left: 1px solid rgba(255, 255, 255, 0.3); }
-.nosotros__datos strong { display: block; font-family: var(--fuente-racing); font-weight: 900; font-style: italic; font-size: 1.5rem; line-height: 1.1; color: var(--naranja); }
-.nosotros__datos span { font-size: 0.8125rem; font-weight: 600; color: var(--azul-texto); }
-@media (min-width: 640px) {
-  .nosotros { min-height: 32rem; }
-  .nosotros__datos strong { font-size: 2rem; }
-}
-/* El video es vertical: en PC va en la mitad derecha y se funde con el azul */
-@media (min-width: 1024px) {
-  .nosotros .portada__fondo { left: auto; right: 0; width: 50%; opacity: 0.9; object-position: center; }
-  .nosotros .portada__degrade { background: linear-gradient(to right, var(--azul-oscuro) 50%, rgba(3, 23, 92, 0.35) 75%, rgba(3, 23, 92, 0.15) 100%); }
-  .nosotros .portada__contenido { align-self: center; padding-block: 3rem; }
-  .nosotros .portada__contenido > * { max-width: 32rem; }
-}
-
-/* ═════════ 7. DÓNDE ENCONTRARNOS ═════════ */
+/* ═════════ 6. DÓNDE ENCONTRARNOS ═════════ */
 /* Título y mapa de lado a lado */
 .ubicacion { padding-bottom: 0; }
 .ubicacion__marco { position: relative; margin-top: 1.25rem; }
@@ -610,46 +500,62 @@
 :root { --noche: #0a1330; }
 
 /* 1. Buscar en el stock */
-.buscar-stock { background: var(--noche); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-.buscar-stock__barra { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; }
-.buscar-stock__campo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.625rem; color: var(--blanco); }
-.buscar-stock__campo .icono { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
-.buscar-stock__campo input { flex: 1; min-width: 0; height: 2.75rem; border: 0; background: transparent; color: var(--blanco); font-size: 1rem; font-weight: 600; }
-.buscar-stock__campo input::placeholder { color: var(--blanco); opacity: 1; }
+.buscar-stock { padding: 1rem 0 0; background: #f4f6f8; font-family: "Mona Sans", var(--fuente); }
+.buscar-stock__campo { display: flex; align-items: center; height: 3.375rem; border: 1px solid #9aa8bd; border-radius: 9999px; background: var(--blanco); transition: border-color var(--transicion), box-shadow var(--transicion); }
+.buscar-stock__campo:focus-within { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(6, 40, 150, 0.12); }
+.buscar-stock__campo button { display: grid; place-items: center; width: 3.25rem; height: 100%; flex-shrink: 0; color: var(--azul-oscuro); }
+.buscar-stock__campo .icono { width: 1.25rem; height: 1.25rem; }
+.buscar-stock__campo input { flex: 1; min-width: 0; height: 100%; padding: 0 1.25rem 0 0; border: 0; background: transparent; color: var(--texto); font-size: 1rem; }
+.buscar-stock__campo input::placeholder { color: #64748b; opacity: 1; }
 .buscar-stock__campo input:focus { outline: none; }
-.buscar-stock__campo input:focus::placeholder { opacity: 0.5; }
-.buscar-stock__ver { display: inline-flex; align-items: center; gap: 0.5rem; flex-shrink: 0; font-weight: 700; font-size: 0.9375rem; color: var(--blanco); }
-.buscar-stock__ver .icono { width: 1.1rem; height: 1.1rem; color: var(--naranja); }
-@media (hover: hover) { .buscar-stock__ver:hover { color: var(--naranja); } }
+@media (min-width: 1024px) { .buscar-stock { padding-top: 1.75rem; } .buscar-stock__campo { max-width: 40rem; margin-inline: auto; } }
 
-/* 2. Unidades disponibles y Últimos ingresos (fondo azul, igual que el header) */
-.mas-stock { padding: 1.75rem 0 2.5rem; background: var(--azul); }
-/* División entre Unidades disponibles y Últimos ingresos */
-.mas-stock + .mas-stock { border-top: 1px solid var(--blanco); }
-.mas-stock__cab { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.mas-stock__cab h2 { font-family: var(--fuente-racing); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 1.5rem; line-height: 1.1; color: var(--blanco); }
-.mas-stock__ver { display: inline-flex; align-items: center; gap: 0.5rem; flex-shrink: 0; white-space: nowrap; font-weight: 700; color: var(--naranja); }
-.mas-stock__ver .icono { width: 1.1rem; height: 1.1rem; }
-@media (min-width: 1024px) { .mas-stock__cab { padding-inline: calc(4.5rem - var(--gutter)); } }
-/* Tarjetas sobre fondo oscuro */
-.mas-stock .auto { background: var(--noche); border: 1px solid rgba(255, 255, 255, 0.22); }
-.mas-stock .auto__cuerpo { padding: 0.75rem 0.875rem 0.875rem; }
-@media (max-width: 639px) { .mas-stock .auto__titulo button, .mas-stock .auto__precio { font-size: 1.125rem; } .mas-stock .auto__version { font-size: 0.875rem; } }
-.mas-stock .auto__titulo button, .mas-stock .auto__precio { color: var(--blanco); }
-.mas-stock .auto__version { color: var(--azul-texto); }
-.mas-stock .auto__datos { color: rgba(219, 234, 254, 0.8); }
-.mas-stock .auto__precio--consultar { color: var(--naranja); }
-.mas-stock .auto__wa { background: rgba(255, 255, 255, 0.14); color: var(--naranja); }
-@media (hover: hover) { .mas-stock .auto:hover { box-shadow: none; } }
-.mas-stock .carrusel-marco .flecha { background: var(--azul-oscuro); color: var(--blanco); border-color: rgba(255, 255, 255, 0.2); }
+/* 2. Cero kilómetros y Usados: tarjetas redondeadas con la foto completa, de borde a borde */
+.mas-stock { padding: 1.5rem 0 1rem; background: #f4f6f8; font-family: "Mona Sans", var(--fuente); }
+.mas-stock + .mas-stock { background: #dddfe4; }
+.mas-stock__cab { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; margin-bottom: 0.75rem; }
+.mas-stock__cab h2 { font-size: 2.625rem; line-height: 1.05; color: var(--azul-oscuro); }
+.mas-stock__ver { display: inline-flex; align-items: center; gap: 0.625rem; min-height: 2.25rem; font-size: 1rem; font-weight: 600; color: var(--azul-oscuro); }
+.mas-stock__ver .icono { width: 1.125rem; height: 1.125rem; color: var(--naranja); transition: transform var(--transicion); }
+@media (hover: hover) { .mas-stock__ver:hover .icono { transform: translateX(3px); } }
+.mas-stock .auto { border: 1px solid #cfd5df; border-radius: 1.5rem; background: #f8f9fb; }
+.mas-stock + .mas-stock .auto { border-color: transparent; background: #f4f5f7; }
+.mas-stock .auto__miniaturas { padding-inline: 0.3rem; }
+.mas-stock .auto__mini { border-radius: 0.5rem; }
+.mas-stock .auto__cero { top: 0.75rem; left: 0.75rem; border-radius: 9999px; padding: 0.2rem 0.625rem; }
+.mas-stock .auto__ilustrativa { right: 0.625rem; bottom: 0.625rem; border-radius: 9999px; }
+.mas-stock .auto__cuerpo { padding: 1rem 1.125rem 1.125rem; }
+.mas-stock .auto__titulo button { font-size: 1.5rem; font-weight: 700; line-height: 1.15; color: var(--azul-oscuro); }
+.mas-stock .auto__version { margin-top: 0.25rem; font-size: 0.9375rem; }
+.mas-stock .auto__datos { margin-top: 0.25rem; font-size: 0.875rem; color: var(--texto-suave); }
+.mas-stock .auto__pie { padding-top: 0.75rem; }
+.mas-stock .auto__precio { font-size: 1.5rem; color: var(--azul); }
+.auto__redondo { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border-radius: 9999px; background: var(--azul); color: var(--blanco); transition: background-color var(--transicion), transform 0.12s ease; }
+.auto__redondo .icono { width: 1.25rem; height: 1.25rem; }
+.auto__redondo:active { transform: scale(0.95); }
+@media (hover: hover) { .auto__redondo:hover { background: var(--naranja); } .mas-stock .auto:hover { box-shadow: var(--sombra-m); } }
+/* En el celular se desliza con el dedo, sin flechas; la tarjeta que sigue se ve más chica y apagada */
+@media (max-width: 1023px) { .mas-stock .carrusel-marco .flecha { display: none; } }
+@media (max-width: 639px) {
+  .mas-stock .carrusel { gap: 0.875rem; }
+  .mas-stock .carrusel > .auto { flex-basis: 80vw; transition: transform 0.25s ease, opacity 0.25s ease; }
+  .mas-stock .carrusel--foco > .auto:not(.actual) { transform: scale(0.9); opacity: 0.65; }
+}
+@media (min-width: 640px) and (max-width: 1023px) { .mas-stock .carrusel > .auto { flex-basis: calc((100% - 2.5rem) / 2.4); } }
+@media (min-width: 1024px) {
+  .mas-stock { padding: 2.25rem 0 1.75rem; }
+  .mas-stock .mas-stock__cab { width: 100%; max-width: none; padding-inline: var(--margen); }
+  .mas-stock__cab h2 { font-size: 3.5rem; }
+}
 
-/* Cinta de texto en movimiento (entre los autos y la financiación) */
-.cinta { overflow: hidden; background: var(--naranja); color: var(--azul-oscuro); }
-.cinta__pista { display: flex; width: max-content; animation: cinta 40s linear infinite; }
-.cinta__grupo { display: flex; flex-shrink: 0; min-width: 100vw; justify-content: space-around; }
-.cinta__grupo li { display: flex; align-items: center; padding-block: 0.625rem; font-family: var(--fuente-racing); font-size: 1rem; font-weight: 900; font-style: italic; text-transform: uppercase; white-space: nowrap; }
-.cinta__grupo li::after { content: "//"; margin-inline: 1rem; color: var(--blanco); }
+/* Barras de texto en movimiento (marcas y frases): finas y sobrias, azul liso con letra chica y un punto naranja */
+.cinta { overflow: hidden; background: var(--azul-oscuro); color: var(--blanco); border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.cinta__pista { display: flex; width: max-content; animation: cinta var(--duracion, 40s) linear infinite; }
+.cinta--inversa .cinta__pista { animation-direction: reverse; }
+.cinta__grupo { display: flex; flex-shrink: 0; min-width: 100vw; justify-content: space-around; list-style: none; padding: 0; }
+.cinta__grupo li { display: flex; align-items: center; padding-block: 0.8125rem; font-family: "Mona Sans", var(--fuente); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.cinta__grupo li::after { content: ""; width: 0.375rem; height: 0.375rem; margin-inline: 1.5rem; border-radius: 9999px; background: var(--naranja); }
 @keyframes cinta { to { transform: translateX(-50%); } }
 @media (hover: hover) { .cinta:hover .cinta__pista { animation-play-state: paused; } }
-@media (min-width: 1024px) { .cinta__grupo li { padding-block: 0.75rem; font-size: 1.125rem; } .cinta__grupo li::after { margin-inline: 1.5rem; } }
+@media (min-width: 1024px) { .cinta__grupo li { padding-block: 1rem; font-size: 0.9375rem; } .cinta__grupo li::after { margin-inline: 2.25rem; } }
 @media (prefers-reduced-motion: reduce) { .cinta__pista { animation: none; } }

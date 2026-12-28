@@ -9,6 +9,12 @@
     $$("[data-video-fondo]").forEach((v) => { v.removeAttribute("autoplay"); v.pause(); });
   }
 
+  // ═════════ HEADER: transparente sobre el video, azul al bajar ═════════
+  const header = $("#header");
+  const pintarHeader = () => header.classList.toggle("fija", window.scrollY > 24);
+  window.addEventListener("scroll", pintarHeader, { passive: true });
+  pintarHeader();
+
   // ═════════ CARRUSELES (Unidades disponibles · Últimos ingresos) ═════════
   $$(".carrusel-marco").forEach((marco) => {
     const carrusel = $(".carrusel", marco);
@@ -22,6 +28,17 @@
       return porVista * (t.offsetWidth + gap);
     };
     const mover = (dir) => carrusel.scrollBy({ left: dir * paso(), behavior: "smooth" });
+    // Celular: la tarjeta de la izquierda va destacada y las demás, más chicas (el tamaño lo da el CSS)
+    const tarjetas = $$(".auto", carrusel);
+    const marcarActual = () => {
+      const fin = carrusel.scrollWidth - carrusel.clientWidth - 4;
+      const ancho = (tarjetas[1]?.offsetLeft ?? 0) - (tarjetas[0]?.offsetLeft ?? 0) || 1;
+      const n = fin > 0 && carrusel.scrollLeft >= fin ? tarjetas.length - 1 : Math.round(carrusel.scrollLeft / ancho);
+      tarjetas.forEach((el, i) => el.classList.toggle("actual", i === n));
+    };
+    carrusel.classList.add("carrusel--foco");
+    carrusel.addEventListener("scroll", marcarActual, { passive: true });
+    marcarActual();
     const actualizarFlechas = () => {
       const fin = carrusel.scrollWidth - carrusel.clientWidth - 4;
       flechas.forEach((f) => {

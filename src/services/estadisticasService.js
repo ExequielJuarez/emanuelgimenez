@@ -21,6 +21,31 @@ const promedio = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : nu
 module.exports = {
   RED,
 
+  // Mensajes que mandaron los clientes, por red social (gráfico del Resumen)
+  async mensajesPorRed({ dias = 30 } = {}) {
+    dias = [7, 30, 90].includes(Number(dias)) ? Number(dias) : 30;
+    const desde = new Date();
+    desde.setHours(0, 0, 0, 0);
+    desde.setDate(desde.getDate() - (dias - 1));
+    const filas = await db.sequelize.query(
+      `SELECT k.tipo AS canal, c.origen, COUNT(*) AS mensajes, COUNT(DISTINCT c.id) AS personas
+         FROM mensaje m JOIN contacto c ON c.id = m.contacto_id JOIN canal k ON k.id = c.canal_id
+        WHERE m.direccion = 'entrante' AND m.creado_en >= :desde
+        GROUP BY k.tipo, c.origen`,
+      { replacements: { desde }, type: QueryTypes.SELECT }
+    );
+    // Las cuatro principales se muestran siempre (aunque estén en 0); Telegram, solo si tiene mensajes
+    const redes = new Map(["whatsapp", "instagram", "facebook", "web"].map((r) => [r, { mensajes: 0, personas: 0 }]));
+    for (const f of filas) {
+      const r = redDe(f);
+      if (!redes.has(r)) redes.set(r, { mensajes: 0, personas: 0 });
+      redes.get(r).mensajes += Number(f.mensajes);
+      redes.get(r).personas += Number(f.personas);
+    }
+    const lista = [...redes].map(([red, n]) => ({ red, nombre: RED[red] || red, ...n })).sort((a, b) => b.mensajes - a.mensajes);
+    return { dias, redes: lista, total: lista.reduce((s, r) => s + r.mensajes, 0) };
+  },
+
   async calcular({ dias = 30 } = {}) {
     dias = [7, 30, 90, 365].includes(Number(dias)) ? Number(dias) : 30;
     const desde = new Date();

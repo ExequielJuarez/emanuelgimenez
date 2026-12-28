@@ -8,24 +8,30 @@
   <a href="/admin/vehiculos/nuevo" class="btn btn--naranja"><%- icono('plus') %>Cargar vehículo</a>
 </div>
 
-<% const vencidosHoy = agenda.length; %>
-<section class="stats" aria-label="Resumen">
-  <a href="/admin/seguimiento" class="stat <%= sinRespuesta.length ? 'stat--alerta' : '' %>">
-    <span class="stat__icono stat__icono--naranja"><%- icono('alert') %></span>
-    <span class="stat__dato"><strong><%= sinRespuesta.length %></strong>clientes sin respuesta (+<%= horas %> h)</span>
-  </a>
-  <a href="/admin/seguimiento" class="stat <%= vencidosHoy ? 'stat--alerta' : '' %>">
-    <span class="stat__icono stat__icono--azul"><%- icono('clock') %></span>
-    <span class="stat__dato"><strong><%= vencidosHoy %></strong>recordatorios para hoy o vencidos</span>
-  </a>
-  <a href="/admin/ventas" class="stat">
-    <span class="stat__icono stat__icono--verde"><%- icono('check-circle') %></span>
-    <span class="stat__dato"><strong><%= ventasMes.cantidad %></strong>ventas este mes · <%= formatoPrecio(ventasMes.facturacion) %></span>
-  </a>
-  <a href="/admin/vehiculos?estado=publicados" class="stat">
-    <span class="stat__icono stat__icono--gris"><%- icono('car') %></span>
-    <span class="stat__dato"><strong><%= stock.publicados %></strong>publicados · <%= formatoPrecio(stock.valor) %> en stock</span>
-  </a>
+<%# ── Mensajes recibidos por red social ── %>
+<% const maxRed = Math.max(1, ...mensajesRed.redes.map(r => r.mensajes)); %>
+<section class="panel redes" aria-labelledby="redesTitulo">
+  <div class="panel__cab redes__cab">
+    <div>
+      <h2 id="redesTitulo">Mensajes por red social</h2>
+      <p class="redes__total"><strong><%= mensajesRed.total %></strong> <%= mensajesRed.total === 1 ? 'mensaje recibido' : 'mensajes recibidos' %> en los últimos <%= mensajesRed.dias %> días</p>
+    </div>
+    <nav class="pestanas" aria-label="Período">
+      <% [7, 30, 90].forEach(d => { %><a href="/admin?dias=<%= d %>" class="pestana <%= d === mensajesRed.dias ? 'activo' : '' %>" <%- d === mensajesRed.dias ? 'aria-current="page"' : '' %>><%= d %> días</a><% }) %>
+    </nav>
+  </div>
+  <ul class="redes__lista">
+    <% mensajesRed.redes.forEach(r => { const pct = mensajesRed.total ? Math.round((r.mensajes / mensajesRed.total) * 100) : 0; %>
+      <li>
+        <a href="/admin/mensajes?canal=<%= r.red %>" class="redes__fila">
+          <span class="redes__nombre"><span class="punto-canal punto-canal--<%= r.red %>"></span><%= r.nombre %></span>
+          <span class="redes__pista"><span class="redes__barra punto-canal--<%= r.red %>" style="width: <%= (r.mensajes / maxRed) * 100 %>%"></span></span>
+          <span class="redes__n"><strong><%= r.mensajes %></strong> <small><%= pct %> %</small></span>
+          <span class="redes__detalle" role="tooltip"><%= r.mensajes %> <%= r.mensajes === 1 ? 'mensaje' : 'mensajes' %> de <%= r.personas %> <%= r.personas === 1 ? 'persona' : 'personas' %></span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
 </section>
 
 <% if (sinRespuesta.length || sinSeguimiento.length) { %>

@@ -19,9 +19,6 @@ module.exports = {
   mapaLink: "https://maps.app.goo.gl/fCsi8Arhu21XPfoz8",
   telefono: "385 697-8766",
   telefonoCompleto: "+54 9 385 697-8766",
-  // "Nuestra concesionaria"
-  trayectoria: "+10 años",
-  unidadesEntregadas: "+850",
   instagram: "https://www.instagram.com/emanuelgimenez_automotores/",
   whatsappNumero,
   // Arma el link de WhatsApp con un mensaje ya escrito

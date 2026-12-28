@@ -17,7 +17,7 @@
   const buscar = $("#fBuscar");
   const fmt = new Intl.NumberFormat("es-AR");
 
-  const filtro = { texto: buscar.value || "", cat: catalogo.dataset.categoria || "", cond: "", marca: "", anio: "", trans: "", precio: null, orden: "destacados" };
+  const filtro = { texto: buscar.value || "", cat: catalogo.dataset.categoria || "", cond: catalogo.dataset.condicion || "", marca: "", anio: "", trans: "", precio: null, orden: "destacados" };
 
   const normalizar = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const autos = $$(".auto", grilla).map((el) => ({

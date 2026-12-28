@@ -13,21 +13,26 @@ const ordenarVitrina = (lista) =>
   );
 
 module.exports = {
-  // GET / → portada, destacados, financiación, nosotros, clientes y ubicación
+  // GET / → portada, usados, cero kilómetros, consultas, clientes y ubicación
   async inicio(req, res, next) {
     try {
       // Unidades publicadas desde el panel (primero las destacadas)
       const [vehiculos, clientes] = await Promise.all([vehiculoService.publicados(), clienteService.publicadas()]);
       const ordenados = ordenarVitrina(vehiculos);
+      const ceroKm = ordenados.filter((v) => v.condicion === "0km");
+      const usados = ordenados.filter((v) => v.condicion !== "0km");
       res.render("inicio", {
         titulo: "Concesionaria Automotor",
         estilo: "inicio",
         script: ["ficha", "inicio"],
-        // "Unidades disponibles": primero las destacadas y las que tienen fotos
-        masEnStock: ordenados.slice(0, 12),
-        // "Últimos ingresos": lo último que se cargó en el panel
-        ultimosIngresos: [...vehiculos].sort((a, b) => b.id - a.id).slice(0, 12),
-        totalVehiculos: vehiculos.length,
+        headerSobrePortada: true,
+        // Cinta de marcas: las que hay en stock
+        marcas: [...new Set(vehiculos.map((v) => v.marca))].sort((a, b) => a.localeCompare(b, "es")),
+        // Carruseles: primero las destacadas y las que tienen fotos propias
+        usados: usados.slice(0, 12),
+        totalUsados: usados.length,
+        ceroKm: ceroKm.slice(0, 12),
+        totalCeroKm: ceroKm.length,
         // Datos para la ficha (modal) que arma el JS del navegador
         fichas: vehiculoService.fichas(vehiculos),
         // Fotos de clientes (si no hay, la sección no se muestra)
@@ -65,6 +70,8 @@ module.exports = {
         precioMax: precios.length ? Math.ceil(Math.max(...precios) / 500) * 500 : 0,
         precioMin: precios.length ? Math.floor(Math.min(...precios) / 500) * 500 : 0,
         categoriaInicial: categorias.some((c) => c.clave === req.query.categoria) ? req.query.categoria : "",
+        // "Ver todos" de Usados y Cero kilómetros
+        condicionInicial: ["0km", "usado"].includes(req.query.condicion) ? req.query.condicion : "",
         // Búsqueda que viene del inicio ("Buscar en el stock")
         busquedaInicial: String(req.query.q || "").slice(0, 60),
         ceroKm: vehiculos.filter((v) => v.condicion === "0km").length,

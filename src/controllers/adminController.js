@@ -3,7 +3,7 @@ const vehiculoService = require("../services/vehiculoService");
 const consultaService = require("../services/consultaService");
 const mensajeria = require("../services/mensajeriaService");
 const seguimiento = require("../services/seguimientoService");
-const ventaService = require("../services/ventaService");
+const estadisticas = require("../services/estadisticasService");
 const stockExcel = require("../services/stockExcelService");
 const db = require("../model/database/models");
 
@@ -41,14 +41,13 @@ module.exports = {
   async dashboard(req, res, next) {
     try {
       const usuario = res.locals.usuario;
-      const [stock, consultas, recientes, sinRespuesta, sinSeguimiento, agenda, ventasMes] = await Promise.all([
+      const [stock, consultas, recientes, sinRespuesta, sinSeguimiento, mensajesRed] = await Promise.all([
         vehiculoService.resumen(),
         consultaService.contar(),
         consultaService.recientes(5),
         seguimiento.sinRespuesta(usuario),
         seguimiento.sinSeguimiento(usuario),
-        seguimiento.agenda(usuario, { dias: 0 }),
-        ventaService.listar({}),
+        estadisticas.mensajesPorRed({ dias: req.query.dias }),
       ]);
       res.render("admin/dashboard", {
         titulo: "Resumen",
@@ -58,9 +57,7 @@ module.exports = {
         recientes,
         sinRespuesta,
         sinSeguimiento,
-        agenda,
-        ventasMes: ventasMes.totales,
-        horas: seguimiento.HORAS_SIN_RESPUESTA,
+        mensajesRed,
       });
     } catch (error) {
       next(error);

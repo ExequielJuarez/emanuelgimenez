@@ -1,5 +1,5 @@
 // Comportamiento común a todas las páginas: menú del celular, modales,
-// "Consultar con asesor" (formulario + WhatsApp) y link activo del menú.
+// "Consultar con asesor" (formulario que llega al panel) y link activo del menú.
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -171,20 +171,11 @@
         listo.hidden = false;
         $("[data-cerrar]", listo)?.focus({ preventScroll: true });
       } catch {
-        aviso.textContent = "No hay conexión. Probá de nuevo o escribinos por WhatsApp.";
+        aviso.textContent = "No hay conexión. Probá de nuevo en un momento.";
         aviso.hidden = false;
       } finally {
         enviar.disabled = false;
       }
-    });
-
-    // "Iniciar chat por WhatsApp": abre el chat con el motivo ya escrito
-    $("#asesorWhatsapp").addEventListener("click", () => {
-      const nombre = form.nombre.value.trim() || "un cliente";
-      const motivo = $("#asesorMotivoInput").value;
-      const nota = form.mensaje.value.trim();
-      const texto = `Hola ${form.dataset.concesionaria}! Soy ${nombre}, quiero consultar con un asesor por: ${motivo}${nota ? ". " + nota : ""}`;
-      window.open(`https://wa.me/${form.dataset.whatsapp}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
     });
   }
 

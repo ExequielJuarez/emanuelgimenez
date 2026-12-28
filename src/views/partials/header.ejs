@@ -4,13 +4,11 @@
    const menu = [
      ['/#inicio', 'Inicio'],
      ['/vehiculos', 'Vehículos'],
-     ['/#financiacion', 'Financiación'],
-     ['/#nosotros', 'Nosotros'],
      ['/#ubicacion', 'Ubicación'],
    ]; %>
 
 <%# ═════════ Header fijo ═════════ %>
-<header class="header" id="header">
+<header class="header<%= locals.headerSobrePortada ? ' header--sobre' : '' %>" id="header">
   <div class="contenedor header__barra">
     <a href="/#inicio" class="marca-link" aria-label="<%= concesionaria.nombre %> — Inicio"><%- include('logo') %></a>
 

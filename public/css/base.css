@@ -254,7 +254,7 @@ ul { list-style: none; padding: 0; }
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--azul);
+  background: var(--azul-oscuro);
   color: var(--blanco);
   box-shadow: 0 10px 15px -3px rgba(23, 37, 84, 0.2);
   padding-top: env(safe-area-inset-top);
@@ -282,7 +282,11 @@ ul { list-style: none; padding: 0; }
 @media (hover: hover) { .nav a:hover { color: var(--naranja); } }
 
 .header__acciones { display: flex; align-items: center; gap: 0.25rem; }
-/* Botón "WhatsApp" del header */
+/* En el inicio el header va transparente sobre el video, y se pone azul al bajar */
+.header--sobre { background: transparent; box-shadow: none; transition: background-color 0.25s ease; }
+.header--sobre.fija { background: var(--azul-oscuro); box-shadow: 0 10px 15px -3px rgba(23, 37, 84, 0.2); }
+/* Botón "WhatsApp" del header (solo en PC) */
+@media (max-width: 1079px) { .header__wa.btn { display: none; } }
 .header__wa {
   min-height: 2.5rem;
   padding: 0.625rem 1rem;
@@ -543,3 +547,12 @@ ul { list-style: none; padding: 0; }
   color: var(--azul-oscuro);
 }
 .asesor__listo p { font-size: 0.875rem; color: var(--texto-suave); }
+
+/* Ventanas (ficha del vehículo y "Consultar con asesor"): todo con puntas cuadradas */
+.modal__caja,
+.modal__caja .btn,
+.modal__caja .campo input,
+.modal__caja .campo textarea,
+.modal__caja .asesor__motivo,
+.modal__caja .ficha__etiqueta,
+.modal__caja .ficha__datos { border-radius: 0; }
