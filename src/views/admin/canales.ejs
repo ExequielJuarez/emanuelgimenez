@@ -82,6 +82,16 @@
         </div>
       </form>
 
+      <% if (c.tipo === 'zernio' && c.configurado) { %>
+        <div class="canal__plantilla" data-plantilla>
+          <strong>WhatsApp para las consultas de la web</strong>
+          <p>Para escribirle primero a un cliente, Meta pide una plantilla aprobada. Se crea una sola vez.</p>
+          <p class="canal__plantilla-texto" data-plantilla-texto hidden></p>
+          <span data-plantilla-estado aria-live="polite">Consultando…</span>
+          <button type="button" class="btn btn--azul btn--chico" data-crear-plantilla hidden>Crear plantilla</button>
+        </div>
+      <% } %>
+
       <details class="canal__pasos">
         <summary>Cómo conectarlo</summary>
         <ol><% pasos[c.tipo].forEach(p => { %><li><%- p %></li><% }) %></ol>

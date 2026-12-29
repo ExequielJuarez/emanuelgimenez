@@ -81,13 +81,10 @@
 
       <p class="chat__demo" id="chatDemo" hidden><%- icono('alert') %><span>Canal en <strong>modo demo</strong>: las respuestas se guardan pero no se envían.</span><% if (esSuperadmin) { %><a href="/admin/canales">Conectarlo</a><% } %></p>
 
-      <%# Consultas de la web: no se responden acá, sino por WhatsApp o teléfono %>
+      <%# Consulta de la web: se contesta por WhatsApp desde acá. El primer mensaje sale con una presentación %>
       <div class="chat__web" id="chatWeb" hidden>
-        <span><%- icono('message-circle') %>Consulta desde la web: respondé por WhatsApp o llamando.</span>
-        <div class="chat__web-botones">
-          <a class="btn btn--verde btn--chico" id="webWhatsapp" target="_blank" rel="noopener"><%- icono('whatsapp') %>WhatsApp</a>
-          <a class="btn btn--gris btn--chico" id="webLlamar"><%- icono('phone') %><span id="webTelefono"></span></a>
-        </div>
+        <span><%- icono('whatsapp') %><span id="webTexto"></span></span>
+        <a class="btn btn--gris btn--chico" id="webLlamar"><%- icono('phone') %>Llamar</a>
       </div>
 
       <form class="chat__escribir" id="formEnviar" autocomplete="off">

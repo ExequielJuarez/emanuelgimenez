@@ -6,6 +6,7 @@
 // API: https://docs.zernio.com · base https://zernio.com/api/v1 · Authorization: Bearer sk_…
 const crypto = require("crypto");
 const { cifrar } = require("../helpers/cifrado");
+const concesionaria = require("../helpers/concesionaria");
 
 const BASE = () => (process.env.ZERNIO_BASE_URL || "https://zernio.com/api/v1").replace(/\/$/, "");
 
@@ -61,6 +62,31 @@ const separar = (externoId) => {
 const TIPOS = { image: "imagen", video: "video", audio: "audio", file: "documento", sticker: "sticker" };
 const TEXTO_TIPO = { imagen: "📷 Imagen", video: "🎬 Video", audio: "🎤 Audio", documento: "📎 Documento", sticker: "Sticker" };
 
+// ── WhatsApp a alguien que todavía no nos escribió (consultas de la web) ──
+// Meta solo deja empezar la charla con una plantilla aprobada: {{1}} = nombre, {{2}} = lo que escribe el vendedor.
+// Cuando el cliente contesta, se sigue con mensajes normales.
+const PLANTILLA = {
+  name: "consulta_web",
+  language: "es_AR",
+  texto: `Hola {{1}}, te escribimos de ${concesionaria.nombre} por la consulta que hiciste en nuestra página web.\n\n{{2}}\n\nRespondé este mensaje y seguimos hablando por acá.`,
+};
+const textoPlantilla = (nombre, texto) => PLANTILLA.texto.replace("{{1}}", () => nombre).replace("{{2}}", () => texto);
+// Meta no acepta saltos de línea ni muchos espacios seguidos dentro de una variable
+const enUnaLinea = (t) => String(t || "").replace(/\s+/g, " ").trim();
+
+async function cuentaWhatsapp(cred) {
+  const lista = (await cuentas(cred.apiKey)).filter((c) => c.red === "whatsapp");
+  const cuenta = lista.find((c) => !c.reconectar) || lista[0];
+  if (!cuenta) throw new Error("No hay ningún WhatsApp conectado en Zernio");
+  return cuenta.id;
+}
+
+// "falta" | "PENDING" | "APPROVED" | "REJECTED"
+async function estadoPlantilla(cred, cuenta) {
+  const r = await api(cred.apiKey, `whatsapp/templates?accountId=${encodeURIComponent(cuenta)}&name=${PLANTILLA.name}`);
+  return (r.templates || []).find((t) => t.name === PLANTILLA.name && t.language === PLANTILLA.language)?.status || "falta";
+}
+
 // Cuerpo del webhook message.received → mensaje normalizado (o null)
 function parsear(cuerpo) {
   if (!cuerpo || cuerpo.event !== "message.received") return null;
@@ -115,6 +141,54 @@ module.exports = {
   cuentas,
   parsear,
   firmaValida,
+  textoPlantilla,
+
+  async verPlantilla(cred) {
+    return { estado: await estadoPlantilla(cred, await cuentaWhatsapp(cred)), texto: PLANTILLA.texto };
+  },
+
+  // La manda a revisar a Meta (tarda hasta 24 h). Si ya existe, no se crea otra
+  async crearPlantilla(cred) {
+    const cuenta = await cuentaWhatsapp(cred);
+    let estado = await estadoPlantilla(cred, cuenta);
+    if (estado === "falta") {
+      const r = await api(cred.apiKey, "whatsapp/templates", {
+        metodo: "POST",
+        datos: {
+          accountId: cuenta,
+          name: PLANTILLA.name,
+          category: "UTILITY",
+          language: PLANTILLA.language,
+          parameter_format: "POSITIONAL",
+          components: [{ type: "body", text: PLANTILLA.texto, example: { body_text: [["José", "El Gol Trend que consultaste está disponible, ¿querés venir a verlo?"]] } }],
+        },
+      });
+      estado = r.template?.status || "PENDING";
+    }
+    return { estado, texto: PLANTILLA.texto };
+  },
+
+  // Primer mensaje por WhatsApp → { contacto_externo_id, externo_id, texto (como lo ve el cliente) }
+  async iniciar(cred, { telefono, nombre, texto }) {
+    const cuenta = await cuentaWhatsapp(cred);
+    const estado = await estadoPlantilla(cred, cuenta);
+    if (estado !== "APPROVED") {
+      throw new Error(
+        estado === "PENDING"
+          ? "Meta todavía está revisando la plantilla de WhatsApp (tarda hasta 24 h). Cuando la apruebe vas a poder escribirle desde acá."
+          : estado === "falta"
+            ? "Falta crear la plantilla de WhatsApp: el superadmin la crea en Canales → Zernio."
+            : "La plantilla de WhatsApp no está aprobada por Meta. Revisala en Canales → Zernio."
+      );
+    }
+    const params = [enUnaLinea(nombre) || "cliente", enUnaLinea(texto)];
+    const r = await api(cred.apiKey, "inbox/conversations", {
+      metodo: "POST",
+      datos: { accountId: cuenta, participantId: telefono, templateName: PLANTILLA.name, templateLanguage: PLANTILLA.language, templateParams: params },
+    });
+    if (!r.data?.conversationId) throw new Error("Zernio no devolvió la conversación de WhatsApp");
+    return { contacto_externo_id: `${cuenta}:${r.data.conversationId}`, externo_id: r.data.messageId || null, texto: textoPlantilla(...params) };
+  },
 
   async probar(cred) {
     const todasLasCuentas = await todas(cred.apiKey);
@@ -144,7 +218,7 @@ module.exports = {
       const r = await api(cred.apiKey, ruta, { metodo: "POST", datos: { accountId: cuenta, message: texto } });
       return { externo_id: r.data?.messageId || null };
     } catch (e) {
-      const ventana = /24|window|ventana|outside|allowed/i.test(e.message);
+      const ventana = /24|window|ventana|outside|allowed|re-?engagement|131047/i.test(e.message);
       if (ventana && contacto.origen === "whatsapp") {
         throw new Error("WhatsApp: pasaron más de 24 h desde el último mensaje del cliente. Solo se le puede escribir con una plantilla aprobada (o esperar a que vuelva a escribir).");
       }

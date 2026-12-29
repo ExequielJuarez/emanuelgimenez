@@ -1,6 +1,6 @@
 // Consultas del formulario "Consultar con asesor" de la web.
 // No es una plataforma de chat: cada consulta entra a Mensajes como un mensaje,
-// y se responde por WhatsApp o por teléfono (no hay forma de contestar en la web).
+// y se contesta por el WhatsApp de la empresa (mensajeriaService.contestarConsulta).
 module.exports = {
   tipo: "web",
   nombre: "Consultas de la web",
@@ -12,6 +12,6 @@ module.exports = {
   },
 
   async enviar() {
-    throw new Error("Las consultas de la web se responden por WhatsApp o por teléfono");
+    throw new Error("Las consultas de la web se contestan por WhatsApp");
   },
 };

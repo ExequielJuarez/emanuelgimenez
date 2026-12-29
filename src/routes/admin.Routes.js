@@ -116,6 +116,8 @@ router.use(["/canales", "/chatbots", "/api/chatbots"], soloSuperadmin);
 router.get("/canales", canales.ver);
 router.post("/canales/:id", canales.guardar);
 router.post("/canales/:id/probar", canales.probar);
+router.get("/canales/:id/plantilla", canales.plantilla);
+router.post("/canales/:id/plantilla", canales.plantilla);
 router.post("/canales/:id/desconectar", canales.desconectar);
 router.patch("/canales/:id/activo", canales.alternar);
 

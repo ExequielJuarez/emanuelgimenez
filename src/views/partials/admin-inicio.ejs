@@ -12,11 +12,11 @@
          ['cuenta', '/admin/cuenta', 'Mi cuenta', 'user', 0, '', true, ''],
        ]
      : [
-         ['dashboard', '/admin', 'Resumen', 'gauge', 0, '', true, ''],
+         ['dashboard', '/admin', 'Resumen', 'gauge', 0, '', false, ''],
          ['mensajes', '/admin/mensajes', 'Mensajes', 'inbox', noLeidos, 'data-contador-mensajes', true, ''],
          ['seguimiento', '/admin/seguimiento', 'Seguimiento', 'columns', recordatorios, 'data-contador-recordatorios', true, ''],
-         ['asignar', '/admin/asignar', 'Asignar chats', 'user-check', 0, '', false, ''],
-         ['respuestas', '/admin/respuestas', 'Respuestas', 'message-circle', 0, '', false, ''],
+         ['asignar', '/admin/asignar', 'Asignar chats', 'user-check', 0, '', true, ''],
+         ['respuestas', '/admin/respuestas', 'Respuestas', 'message-circle', 0, '', true, ''],
          ['vehiculos', '/admin/vehiculos', 'Vehículos', 'car', 0, '', true, ''],
          ['ventas', '/admin/ventas', 'Ventas', 'badge-dollar-sign', 0, '', false, 'Negocio'],
          ['estadisticas', '/admin/estadisticas', 'Estadísticas', 'chart', 0, '', false, 'Negocio'],
@@ -71,7 +71,7 @@
       <% if (grupo && grupo !== grupoAnterior) { grupoAnterior = grupo; %><span class="adm-nav__grupo"><%= grupo %></span><% } %>
       <a href="<%= url %>" class="<%= sec === k ? 'activo' : '' %> <%= abajo ? 'abajo' : '' %>" <%- sec === k ? 'aria-current="page"' : '' %>>
         <span class="adm-nav__icono"><%- icono(ic) %><% if (attr) { %><b class="adm-nav__n" <%- attr %> <%= n ? '' : 'hidden' %>><%= n %></b><% } %></span>
-        <span class="adm-nav__texto"><%= nombre %></span>
+        <span class="adm-nav__texto"><% if (k === 'asignar') { %>Asignar<span class="adm-nav__largo"> chats</span><% } else { %><%= nombre %><% } %></span>
       </a>
     <% }) %>
     <%# Celular: lo que no entra en la barra va en "Más" %>

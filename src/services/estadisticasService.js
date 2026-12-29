@@ -28,10 +28,10 @@ module.exports = {
     desde.setHours(0, 0, 0, 0);
     desde.setDate(desde.getDate() - (dias - 1));
     const filas = await db.sequelize.query(
-      `SELECT k.tipo AS canal, c.origen, COUNT(*) AS mensajes, COUNT(DISTINCT c.id) AS personas
+      `SELECT IF(m.tipo = 'consulta', 'web', k.tipo) AS canal, c.origen, COUNT(*) AS mensajes, COUNT(DISTINCT c.id) AS personas
          FROM mensaje m JOIN contacto c ON c.id = m.contacto_id JOIN canal k ON k.id = c.canal_id
         WHERE m.direccion = 'entrante' AND m.creado_en >= :desde
-        GROUP BY k.tipo, c.origen`,
+        GROUP BY IF(m.tipo = 'consulta', 'web', k.tipo), c.origen`,
       { replacements: { desde }, type: QueryTypes.SELECT }
     );
     // Las cuatro principales se muestran siempre (aunque estén en 0); Telegram, solo si tiene mensajes
@@ -55,7 +55,8 @@ module.exports = {
 
     // ── Clientes nuevos del período (cada conversación nueva) ──
     const contactos = await db.sequelize.query(
-      `SELECT c.id, c.creado_en, c.origen, k.tipo AS canal, c.etapa, c.motivo_perdida, c.asignado_a, c.vehiculo_interes_id
+      `SELECT c.id, c.creado_en, c.origen, k.tipo AS medio,
+              IF((SELECT p.tipo FROM mensaje p WHERE p.contacto_id = c.id ORDER BY p.id LIMIT 1) = 'consulta', 'web', k.tipo) AS canal, c.etapa, c.motivo_perdida, c.asignado_a, c.vehiculo_interes_id
          FROM contacto c JOIN canal k ON k.id = c.canal_id
         WHERE c.creado_en >= :desde`,
       { replacements: { desde }, type: QueryTypes.SELECT }
@@ -89,8 +90,8 @@ module.exports = {
 
     // ── Tiempo de primera respuesta (de una persona del equipo) ──
     // Desde el primer mensaje del cliente hasta la primera respuesta escrita por alguien del equipo.
-    // Las consultas de la web no cuentan (se responden por WhatsApp o teléfono, fuera del panel).
-    const idsChat = contactos.filter((c) => c.canal !== "web").map((c) => c.id);
+    // Las consultas de la web cuentan recién cuando se contestan desde el panel.
+    const idsChat = contactos.filter((c) => c.medio !== "web").map((c) => c.id);
     const mensajes = idsChat.length
       ? await db.Mensaje.findAll({
           where: { contacto_id: idsChat, [Op.or]: [{ direccion: "entrante" }, { autor: ["agente", "bot"] }] },

@@ -18,12 +18,6 @@
   // Red de la conversación: la de origen si viene por Zernio, si no la del canal
   const red = (c) => (esZernio(c) ? c.origen || "facebook" : c.canal?.tipo);
   const esWeb = (c) => c?.canal?.tipo === "web";
-  const concesionaria = bandeja.dataset.concesionaria || "";
-  // Teléfono → número de WhatsApp (Argentina: 549 + característica sin el 0)
-  const numeroWa = (tel) => {
-    const t = String(tel || "").replace(/\D/g, "");
-    return t.startsWith("54") ? t : "549" + t.replace(/^0/, "");
-  };
   const soloTel = (tel) => String(tel || "").replace(/[^\d+]/g, "");
   const ESTADOS_CONSULTA = { nueva: "Nueva", contactado: "Contactado", cerrada: "Cerrada" };
   // Si se llegó desde otra sección, la flecha de volver lleva de nuevo ahí (también en PC)
@@ -313,15 +307,21 @@
     $("#btnBotTexto").textContent = c.bot_pausado ? "Bot pausado" : "Bot activo";
     const web = esWeb(c);
     $("#chatDemo").hidden = web || c.canal?.estado !== "demo";
-    // Consultas de la web: sin bot ni caja de respuesta; se contesta por WhatsApp o teléfono
     btnBot.hidden = web;
-    $("#formEnviar").hidden = web;
-    $("#chatWeb").hidden = !web;
-    if (web) {
-      const saludo = `Hola ${c.nombre}! Te escribo de ${concesionaria} por tu consulta.`;
-      $("#webWhatsapp").href = `https://wa.me/${numeroWa(c.telefono)}?text=${encodeURIComponent(saludo)}`;
+    // Consulta de la web: se contesta por WhatsApp desde la misma caja. Después del primer mensaje,
+    // WhatsApp no deja mandar otro hasta que el cliente responda.
+    const espera = !web && red(c) === "whatsapp" && !estado.hayMas && estado.mensajes.some((m) => m.tipo === "consulta") &&
+      estado.mensajes.some((m) => m.autor === "agente" && m.estado !== "error") &&
+      !estado.mensajes.some((m) => m.direccion === "entrante" && m.tipo !== "consulta");
+    $("#chatWeb").hidden = !web && !espera;
+    $("#formEnviar").hidden = espera;
+    campo.maxLength = web ? 600 : 4000;
+    campo.placeholder = web ? "Escribile por WhatsApp…" : "Escribí una respuesta…";
+    if (web) $("#webTexto").textContent = "Le llega por WhatsApp, con un saludo de la concesionaria antes de lo que escribas.";
+    if (espera) $("#webTexto").textContent = `Mensaje enviado. Cuando ${primerNombre(c.nombre)} responda, vas a poder seguir escribiéndole acá.`;
+    if (web || espera) {
       $("#webLlamar").href = `tel:${soloTel(c.telefono)}`;
-      $("#webTelefono").textContent = c.telefono || "Llamar";
+      $("#webLlamar").hidden = !c.telefono;
     }
     const asignar = $("#asignarA");
     if (asignar) asignar.value = c.asignado ? String(c.asignado.id) : "";
@@ -338,13 +338,6 @@
     }
     actualizarConversacion(r.conversacion, { subir: false });
     toast(r.conversacion.asignado ? `Asignada a ${r.conversacion.asignado.nombre}` : "Quedó sin asignar");
-  });
-
-  // Al escribirle por WhatsApp, las consultas nuevas de esa conversación pasan a "Contactado"
-  $("#webWhatsapp").addEventListener("click", () => {
-    estado.mensajes
-      .filter((m) => m.consulta && m.consulta.estado === "nueva")
-      .forEach((m) => cambiarEstadoConsulta(m.consulta, "contactado"));
   });
 
   async function abrir(id, { enfocar = true } = {}) {
@@ -367,7 +360,7 @@
     pintarMensajes();
     // La ficha del cliente (admin-ficha.js) se entera de qué conversación se abrió
     document.dispatchEvent(new CustomEvent("conversacion:abierta", { detail: r.conversacion }));
-    if (enfocar && !esWeb(r.conversacion) && window.matchMedia("(hover: hover)").matches) campo.focus();
+    if (enfocar && window.matchMedia("(hover: hover)").matches) campo.focus();
   }
 
   function cerrarChat() {
@@ -428,6 +421,8 @@
     e.preventDefault();
     const texto = campo.value.trim();
     if (!texto || !estado.abierta) return;
+    const id = estado.abierta;
+    const eraWeb = esWeb(estado.conversaciones.find((x) => x.id === id));
     const boton = $(".chat__enviar", e.target);
     boton.disabled = true;
     campo.value = "";
@@ -438,6 +433,11 @@
       campo.value = texto;
       autoAlto();
       return toast(r.mensaje || "No se pudo enviar", "error");
+    }
+    if (eraWeb) {
+      // La consulta pasó a ser un chat de WhatsApp (puede ser uno que ese cliente ya tenía)
+      if (estado.abierta === id || estado.abierta === null) await abrir(r.mensaje.contacto_id);
+      return toast("Enviado por WhatsApp");
     }
     agregarMensaje(r.mensaje);
     if (r.mensaje.estado === "error") toast("La plataforma rechazó el mensaje: " + (r.mensaje.error || ""), "error");
@@ -491,7 +491,7 @@
       estado.conversaciones = estado.conversaciones.filter((x) => x.id !== d.id);
       if (estado.abierta === d.id) {
         cerrarChat();
-        if (esEmpleado && tenia) toast("Esa conversación se le pasó a otra persona del equipo");
+        if (esEmpleado && tenia && !d.unida) toast("Esa conversación se le pasó a otra persona del equipo");
       }
       pintarLista();
     });

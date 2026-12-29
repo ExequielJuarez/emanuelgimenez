@@ -36,8 +36,35 @@
     if (detalle) toast(detalle, canal.estado === "error" ? "error" : "ok");
   }
 
+  // Plantilla de WhatsApp (Zernio): con ella se contestan las consultas de la web
+  const PLANTILLA = {
+    falta: "Todavía no está creada.",
+    PENDING: "En revisión: Meta tarda hasta 24 h en aprobarla.",
+    APPROVED: "✅ Aprobada: ya podés contestar las consultas de la web desde Mensajes.",
+    REJECTED: "Meta la rechazó. Mirá el motivo en Zernio → WhatsApp → Templates.",
+  };
+  async function verPlantilla(caja, id, metodo = "GET") {
+    const r = await pedir(`/admin/canales/${id}/plantilla`, { metodo });
+    $("[data-plantilla-estado]", caja).textContent = r.ok ? PLANTILLA[r.estado] || `Estado: ${r.estado}` : r.mensaje || "No se pudo consultar";
+    if (!r.ok) return;
+    const t = $("[data-plantilla-texto]", caja);
+    t.textContent = r.texto.replace("{{1}}", "(nombre)").replace("{{2}}", "(lo que escriba el vendedor)");
+    t.hidden = false;
+    $("[data-crear-plantilla]", caja).hidden = r.estado !== "falta";
+  }
+
   $$("[data-canal]").forEach((tarjeta) => {
     const id = tarjeta.dataset.canal;
+    const caja = $("[data-plantilla]", tarjeta);
+    if (caja) {
+      verPlantilla(caja, id);
+      $("[data-crear-plantilla]", caja).addEventListener("click", async (e) => {
+        const boton = e.currentTarget;
+        boton.disabled = true;
+        await verPlantilla(caja, id, "POST");
+        boton.disabled = false;
+      });
+    }
     const form = $("[data-form-canal]", tarjeta);
 
     form.addEventListener("submit", async (e) => {

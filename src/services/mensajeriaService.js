@@ -8,6 +8,22 @@ const canalService = require("./canalService");
 const chatbotService = require("./chatbotService");
 const { emitir, salaEmpleado } = require("../tiempoReal");
 
+const HORAS_VENTANA = 24; // WhatsApp: texto libre solo hasta 24 h después del último mensaje del cliente
+
+// Error que se le muestra tal cual a quien está respondiendo (no se guarda ningún mensaje)
+const aviso = (texto) => Object.assign(new Error(texto), { aviso: true });
+
+// Teléfono → número de WhatsApp (Argentina: 549 + característica sin el 0, sin el 15)
+function numeroWhatsapp(tel) {
+  let t = String(tel || "").replace(/\D/g, "").replace(/^00/, "");
+  if (t.startsWith("54") && t.length > 11) t = t.slice(2).replace(/^9/, "");
+  else if (String(tel || "").trim().startsWith("+")) return t; // otro país
+  t = t.replace(/^0/, "");
+  // 385 15 6978766 → 385 6978766
+  if (t.length === 12) t = t.replace(/^(\d{2,4})15(\d{6,8})$/, (todo, c, n) => (c.length + n.length === 10 ? c + n : todo));
+  return t.length === 10 ? "549" + t : null;
+}
+
 const resumen = (t) => String(t || "").replace(/\s+/g, " ").trim().slice(0, 250);
 
 // Datos de una conversación para la lista del panel
@@ -249,7 +265,7 @@ module.exports = {
     const contacto = await db.Contacto.findByPk(contactoId, conCanal);
     if (!contacto) throw new Error("No se encontró la conversación");
     const canal = await db.Canal.findByPk(contacto.canal_id);
-    if (canal.tipo === "web") throw new Error("Las consultas de la web se responden por WhatsApp o por teléfono");
+    if (canal.tipo === "web") return this.contestarConsulta(contacto, texto, { usuarioId });
     const conector = conectores[canal.tipo];
     const cred = canalService.credenciales(canal);
 
@@ -262,6 +278,12 @@ module.exports = {
         Object.assign(datos, { estado: "error", error: e.message.slice(0, 255) });
       }
     }
+    return this.registrarEnvio(contacto, canal, datos);
+  },
+
+  // Guarda un mensaje ya enviado, actualiza la conversación y avisa a los paneles
+  async registrarEnvio(contacto, canal, datos) {
+    const { autor, texto } = datos;
     const mensaje = await db.Mensaje.create(datos);
     const cambios = { ultimo_mensaje: resumen(texto), ultimo_mensaje_en: mensaje.creado_en };
     // Contestó una persona (y el mensaje salió): deja de estar como nuevo
@@ -279,6 +301,85 @@ module.exports = {
     await mensaje.reload(conAgente);
     await avisar("mensaje", { conversacion: aConversacion(contacto), mensaje: aMensaje(mensaje) }, contacto.asignado_a);
     return aMensaje(mensaje);
+  },
+
+  // Contestar una consulta de la web: sale por el WhatsApp de la empresa y la charla sigue en el panel.
+  // La conversación "web" pasa a ser la de WhatsApp (o se une a la que ese cliente ya tenía).
+  async contestarConsulta(web, texto, { usuarioId = null } = {}) {
+    const numero = numeroWhatsapp(web.telefono);
+    if (!numero) throw aviso("El teléfono que dejó no sirve para WhatsApp. Probá llamándolo.");
+    const canal = await db.Canal.findOne({ where: { tipo: "zernio", activo: true } });
+    if (!canal) throw aviso("El WhatsApp de la empresa no está conectado (Canales → Zernio).");
+    const conector = conectores.zernio;
+    const cred = canalService.credenciales(canal);
+    const demo = canal.estado === "demo" || !conector.campos.every((f) => cred[f.clave]);
+
+    // ¿Ya hay un chat de WhatsApp con ese número?
+    const [fila] = await db.sequelize.query(
+      `SELECT c.id, c.asignado_a,
+              (SELECT MAX(m.creado_en) FROM mensaje m WHERE m.contacto_id = c.id AND m.direccion = 'entrante' AND m.tipo <> 'consulta') AS ultimo
+         FROM contacto c
+        WHERE c.canal_id = :canal AND c.origen = 'whatsapp' AND RIGHT(REGEXP_REPLACE(c.telefono, '[^0-9]', ''), 10) = :tel
+        ORDER BY c.ultimo_mensaje_en DESC LIMIT 1`,
+      { replacements: { canal: canal.id, tel: numero.slice(-10) }, type: db.Sequelize.QueryTypes.SELECT }
+    );
+    const quien = usuarioId ? await db.Usuario.findByPk(usuarioId, { attributes: ["id", "rol"] }) : null;
+    if (fila?.asignado_a && quien?.rol === "empleado" && fila.asignado_a !== quien.id) {
+      throw aviso("Ese cliente ya tiene un chat de WhatsApp con otro vendedor. Avisale a un administrador.");
+    }
+
+    const datos = { direccion: "saliente", autor: "agente", tipo: "texto", texto, usuario_id: usuarioId, estado: "simulado" };
+    // Si escribió hace menos de 24 h alcanza con un mensaje común; si no, va la plantilla
+    const abierta = fila?.ultimo && Date.now() - new Date(fila.ultimo) < HORAS_VENTANA * 3600000;
+    let externo = `demo:${numero}`;
+    if (abierta) {
+      if (!demo) {
+        const chat = await db.Contacto.findByPk(fila.id);
+        try {
+          Object.assign(datos, await conector.enviar(cred, chat, texto, { autor: "agente" }), { estado: "enviado" });
+        } catch (e) {
+          throw aviso(e.message);
+        }
+      }
+    } else {
+      const nombre = String(web.nombre || "").trim().split(/\s+/)[0];
+      if (demo) datos.texto = conector.textoPlantilla(nombre || "cliente", texto.replace(/\s+/g, " "));
+      else {
+        try {
+          const r = await conector.iniciar(cred, { telefono: numero, nombre, texto });
+          externo = r.contacto_externo_id;
+          Object.assign(datos, { texto: r.texto, externo_id: r.externo_id, estado: "enviado" });
+        } catch (e) {
+          throw aviso(e.message);
+        }
+      }
+    }
+
+    // El mensaje ya salió: la conversación pasa a WhatsApp
+    const previo = (fila && (await db.Contacto.findByPk(fila.id))) || (await db.Contacto.findOne({ where: { canal_id: canal.id, externo_id: externo } }));
+    let contacto = web;
+    await db.sequelize.transaction(async (transaction) => {
+      if (previo) {
+        for (const modelo of [db.Mensaje, db.Consulta, db.Recordatorio, db.Venta]) {
+          await modelo.update({ contacto_id: previo.id }, { where: { contacto_id: web.id }, transaction });
+        }
+        // Lo que se haya cargado en la ficha de la consulta no se pierde
+        const suma = {};
+        for (const c of ["asignado_a", "vehiculo_interes_id", "permuta", "nombre", "telefono"]) if (!previo[c] && web[c]) suma[c] = web[c];
+        if (web.financiacion) suma.financiacion = true;
+        if (web.notas && web.notas !== previo.notas) suma.notas = [previo.notas, web.notas].filter(Boolean).join("\n");
+        if (web.etiquetas) suma.etiquetas = [...new Set(`${previo.etiquetas || ""},${web.etiquetas}`.split(",").filter(Boolean))].join(",").slice(0, 255);
+        if (previo.etapa === "nuevo" && web.etapa !== "nuevo") Object.assign(suma, { etapa: web.etapa, etapa_en: web.etapa_en });
+        await previo.update(suma, { transaction });
+        await web.destroy({ transaction });
+        contacto = previo;
+      } else {
+        await web.update({ canal_id: canal.id, externo_id: externo, origen: "whatsapp", telefono: `+${numero}` }, { transaction });
+      }
+      await db.Consulta.update({ estado: "contactado" }, { where: { contacto_id: contacto.id, estado: "nueva" }, transaction });
+    });
+    if (previo) await avisar("eliminada", { id: web.id, unida: true }, web.asignado_a);
+    return this.registrarEnvio(contacto, canal, { ...datos, contacto_id: contacto.id });
   },
 
   // Lista de conversaciones (más recientes primero). empleadoId: solo las asignadas a ese empleado
@@ -333,7 +434,7 @@ module.exports = {
     return mensaje;
   },
 
-  // Consultas de la web: se contestan por fuera (WhatsApp o teléfono). Dejan de estar como nuevas
+  // Consultas de la web sin contestar desde el panel (por ejemplo, si se lo llamó). Dejan de estar como nuevas
   // cuando no queda ninguna consulta en "Nueva" o cuando el cliente pasó de etapa ({ porEtapa: true })
   async consultaAtendida(id, { porEtapa = false } = {}) {
     const contacto = await db.Contacto.findByPk(id, { include: [{ model: db.Canal, as: "canal", attributes: ["tipo"] }] });

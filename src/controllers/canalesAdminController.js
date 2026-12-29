@@ -51,6 +51,23 @@ module.exports = {
     }
   },
 
+  // Plantilla de WhatsApp para contestar las consultas de la web. GET: ver el estado · POST: crearla
+  async plantilla(req, res, next) {
+    try {
+      const canal = await canalService.porId(Number(req.params.id));
+      if (canal?.tipo !== "zernio") return res.status(404).json({ ok: false, mensaje: "No se encontró el canal" });
+      const cred = canalService.credenciales(canal);
+      if (!cred.apiKey) return res.status(422).json({ ok: false, mensaje: "Primero conectá Zernio" });
+      try {
+        res.json({ ok: true, ...(await conectores.zernio[req.method === "POST" ? "crearPlantilla" : "verPlantilla"](cred)) });
+      } catch (e) {
+        res.status(422).json({ ok: false, mensaje: e.message });
+      }
+    } catch (e) {
+      next(e);
+    }
+  },
+
   async desconectar(req, res, next) {
     try {
       const ok = await canalService.desconectar(Number(req.params.id));

@@ -355,6 +355,10 @@
 .canal__nota .icono { width: 0.9rem; height: 0.9rem; }
 .canal__botones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .canal__desconectar { margin-left: auto; color: var(--rojo); }
+.canal__plantilla { display: grid; justify-items: start; gap: 0.5rem; margin-top: 1rem; padding: 0.875rem; background: #f1f5f9; font-size: 0.8125rem; color: var(--texto-suave); }
+.canal__plantilla strong { color: var(--azul-oscuro); }
+.canal__plantilla-texto { padding: 0.625rem 0.75rem; background: var(--blanco); white-space: pre-line; color: var(--texto); }
+.canal__plantilla-texto[hidden] { display: none; }
 .canal__pasos { margin-top: 1rem; border-top: 1px solid #f1f5f9; padding-top: 0.75rem; font-size: 0.8125rem; color: var(--texto-suave); }
 .canal__pasos summary { cursor: pointer; font-weight: 700; color: var(--azul); min-height: 2rem; display: flex; align-items: center; }
 .canal__pasos ol { margin: 0.5rem 0 0; padding-left: 1.25rem; display: grid; gap: 0.375rem; }
@@ -445,10 +449,11 @@
 .consulta-msj__ver { font-size: 0.75rem; font-weight: 700; color: var(--azul); text-decoration: underline; }
 .consulta-msj__borrada { display: block; margin-top: 0.25rem; font-size: 0.6875rem; color: var(--texto-apagado); }
 
-.chat__web { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding: 0.625rem 0.75rem; background: var(--blanco); border-top: 1px solid var(--borde); font-size: 0.8125rem; color: var(--texto-suave); }
+.chat__web { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding: 0.625rem 0.75rem; background: var(--blanco); border-top: 1px solid var(--borde); font-size: 0.8125rem; color: var(--texto-suave); }
 .chat__web > span { display: inline-flex; align-items: center; gap: 0.375rem; }
-.chat__web > span .icono { width: 1rem; height: 1rem; color: var(--naranja); flex-shrink: 0; }
-.chat__web-botones { display: flex; gap: 0.5rem; }
+.chat__web[hidden], .chat__web > [hidden] { display: none; }
+.chat__web > span .icono { width: 1.25rem; height: 1.25rem; color: var(--verde); flex-shrink: 0; }
+.chat__web .btn { flex-shrink: 0; }
 
 /* ═════════ ASIGNAR CONVERSACIONES AL EQUIPO ═════════ */
 /* En la lista: a quién está asignada */

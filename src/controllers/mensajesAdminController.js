@@ -82,6 +82,7 @@ module.exports = {
       const mensaje = await mensajeria.enviar(Number(req.params.id), texto, { autor: "agente", usuarioId: res.locals.usuario.id });
       res.json({ ok: true, mensaje });
     } catch (e) {
+      if (e.aviso) return err(res, 422, e.message);
       if (e.message === "No se encontró la conversación") return err(res, 404, e.message);
       next(e);
     }
