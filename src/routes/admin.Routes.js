@@ -19,6 +19,7 @@ const canales = require("../controllers/canalesAdminController");
 const chatbots = require("../controllers/chatbotsAdminController");
 const equipo = require("../controllers/equipoAdminController");
 const crm = require("../controllers/crmAdminController");
+const vendedores = require("../controllers/vendedoresAdminController");
 const seguimientoService = require("../services/seguimientoService");
 
 // El panel no se indexa en buscadores ni se guarda en caché
@@ -89,6 +90,11 @@ router.patch("/api/conversaciones/:id/bot", mensajes.bot);
 router.patch("/api/conversaciones/:id/asignar", mensajes.asignar);
 router.delete("/api/conversaciones/:id", mensajes.eliminar);
 router.post("/api/simular", soloSuperadmin, mensajes.simular);
+
+// ── Reparto de chats y respuestas de los vendedores (administradores) ──
+router.get("/asignar", vendedores.asignar);
+router.post("/api/asignar", vendedores.asignarVarios);
+router.get("/respuestas", vendedores.respuestas);
 
 // ── Seguimiento de clientes (CRM) ──────────────────────────
 router.get("/api/conversaciones/:id/ficha", crm.ficha);

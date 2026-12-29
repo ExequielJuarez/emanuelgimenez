@@ -1,7 +1,7 @@
 // Bandeja unificada: lista de conversaciones de todos los canales, chat abierto,
 // respuestas, pausa del bot y actualización en tiempo real por WebSocket.
 (() => {
-  const { $, $$, abrirModal, cerrarModal } = window.EG;
+  const { $, $$ } = window.EG;
   const { toast, pedir, confirmar, contadorMensajes, contadorConsultas, socket } = window.ADM;
 
   const bandeja = $("#bandeja");
@@ -26,12 +26,14 @@
   };
   const soloTel = (tel) => String(tel || "").replace(/[^\d+]/g, "");
   const ESTADOS_CONSULTA = { nueva: "Nueva", contactado: "Contactado", cerrada: "Cerrada" };
-  // Si se llegó desde Seguimiento, la flecha de volver lleva de nuevo ahí (también en PC)
-  const deSeguimiento = new URLSearchParams(location.search).get("de") === "seguimiento";
+  // Si se llegó desde otra sección, la flecha de volver lleva de nuevo ahí (también en PC)
+  const SECCIONES = { seguimiento: "Seguimiento", asignar: "Asignar chats", respuestas: "Respuestas" };
+  const seccionDe = new URLSearchParams(location.search).get("de");
+  const vieneDe = Object.hasOwn(SECCIONES, seccionDe) ? seccionDe : null;
   const canalInicial = new URLSearchParams(location.search).get("canal") || "";
   // Empleado: solo ve sus conversaciones; no asigna ni borra
   const esEmpleado = bandeja.dataset.rol === "empleado";
-  const estado = { conversaciones: [], filtro: { canal: canalInicial, q: "", noLeidos: false, sinAsignar: false }, abierta: null, mensajes: [], hayMas: false };
+  const estado = { conversaciones: [], filtro: { canal: canalInicial, q: "" }, abierta: null, mensajes: [], hayMas: false };
   const primerNombre = (n) => String(n || "").trim().split(/\s+/)[0];
   const ETAPAS = JSON.parse($("#datosEtapas")?.textContent || "{}");
 
@@ -86,8 +88,6 @@
   const coincideFiltro = (c) => {
     const f = estado.filtro;
     if (f.canal && red(c) !== f.canal) return false;
-    if (f.noLeidos && !c.no_leidos && c.id !== estado.abierta) return false;
-    if (f.sinAsignar && c.asignado && c.id !== estado.abierta) return false;
     if (f.q) {
       const t = `${c.nombre} ${c.usuario || ""} ${c.telefono || ""} ${c.ultimo_mensaje || ""}`.toLowerCase();
       if (!t.includes(f.q.toLowerCase())) return false;
@@ -168,26 +168,11 @@
     clearTimeout(esperaBusqueda);
     esperaBusqueda = setTimeout(() => { estado.filtro.q = e.target.value.trim(); pintarLista(); }, 120);
   });
-  $$("[data-filtro-canal]").forEach((b) => b.classList.toggle("activo", b.dataset.filtroCanal === estado.filtro.canal));
-  $$("[data-filtro-canal]").forEach((b) =>
-    b.addEventListener("click", () => {
-      estado.filtro.canal = b.dataset.filtroCanal;
-      $$("[data-filtro-canal]").forEach((x) => x.classList.toggle("activo", x === b));
-      pintarLista();
-    })
-  );
-  $("#filtroNoLeidos").addEventListener("click", (e) => {
-    estado.filtro.noLeidos = !estado.filtro.noLeidos;
-    e.currentTarget.classList.toggle("activo", estado.filtro.noLeidos);
-    e.currentTarget.setAttribute("aria-pressed", String(estado.filtro.noLeidos));
-    pintarLista();
-  });
-  $("#filtroSinAsignar")?.addEventListener("click", (e) => {
-    estado.filtro.sinAsignar = !estado.filtro.sinAsignar;
-    e.currentTarget.classList.toggle("activo", estado.filtro.sinAsignar);
-    e.currentTarget.setAttribute("aria-pressed", String(estado.filtro.sinAsignar));
-    pintarLista();
-  });
+  // El Resumen enlaza con ?canal=: si no es una opción del selector, se muestran todos
+  const filtroCanal = $("#filtroCanal");
+  filtroCanal.value = estado.filtro.canal;
+  if (filtroCanal.selectedIndex < 0) filtroCanal.value = estado.filtro.canal = "";
+  filtroCanal.addEventListener("change", () => { estado.filtro.canal = filtroCanal.value; pintarLista(); });
 
   // ── Conversación abierta ────────────────────────────────
   // Consulta del formulario de la web: tarjeta con el vehículo, el mensaje, los datos de contacto y el estado
@@ -363,7 +348,7 @@
     bandeja.classList.add("con-chat");
     $("#chatVacio").hidden = true;
     $("#chatAbierto").hidden = false;
-    history.replaceState(null, "", `/admin/mensajes?c=${id}${deSeguimiento ? "&de=seguimiento" : ""}`);
+    history.replaceState(null, "", `/admin/mensajes?c=${id}${vieneDe ? `&de=${vieneDe}` : ""}`);
 
     const r = await pedir(`/admin/api/conversaciones/${id}/mensajes`);
     if (!r.ok) {
@@ -391,15 +376,15 @@
     document.dispatchEvent(new CustomEvent("conversacion:cerrada"));
   }
   const btnVolver = $("#btnVolver");
-  if (deSeguimiento) {
-    bandeja.classList.add("de-seguimiento");
-    btnVolver.title = "Volver a Seguimiento";
+  if (vieneDe) {
+    bandeja.classList.add("con-volver");
+    btnVolver.title = `Volver a ${SECCIONES[vieneDe]}`;
     btnVolver.setAttribute("aria-label", btnVolver.title);
   }
   btnVolver.addEventListener("click", () => {
-    if (!deSeguimiento) return cerrarChat();
-    // admin-seguimiento.js guarda con qué filtro estaba
-    location.href = `/admin/seguimiento${sessionStorage.getItem("seguimiento:filtro") || ""}`;
+    if (!vieneDe) return cerrarChat();
+    // admin.js guarda con qué filtro estaba
+    location.href = `/admin/${vieneDe}${sessionStorage.getItem(`${vieneDe}:filtro`) || ""}`;
   });
 
   async function marcarLeido(id) {
@@ -481,19 +466,6 @@
     cerrarChat();
     pintarLista();
     toast("Conversación eliminada");
-  });
-
-  // ── Simulador ───────────────────────────────────────────
-  const modalSimular = $("#modalSimular");
-  // Solo lo ve el superadmin
-  $("#btnSimular")?.addEventListener("click", () => abrirModal(modalSimular));
-  $("#formSimular").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const datos = Object.fromEntries(new FormData(e.target));
-    const r = await pedir("/admin/api/simular", { metodo: "POST", datos });
-    if (!r.ok) return toast(r.mensaje || "No se pudo simular", "error");
-    cerrarModal(modalSimular);
-    toast("Mensaje simulado: llegó a la bandeja");
   });
 
   // ── Tiempo real ─────────────────────────────────────────

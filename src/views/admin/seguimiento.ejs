@@ -1,13 +1,6 @@
 <%- include('../partials/admin-inicio') %>
 <% const RED = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', web: 'Web' };
    const redDe = (x) => x.canal === 'zernio' ? (x.origen || 'facebook') : x.canal;
-   const hace = (d) => {
-     const min = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000));
-     if (min < 60) return `hace ${min} min`;
-     const h = Math.round(min / 60);
-     if (h < 48) return `hace ${h} h`;
-     return `hace ${Math.round(h / 24)} días`;
-   };
    const cuando = (d) => new Date(d).toLocaleString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
    const esEmpleado = usuario.rol === 'empleado';
    const totalTarjetas = columnas.reduce((s, c) => s + c.tarjetas.length, 0); %>
@@ -123,7 +116,8 @@
               <span class="tarjeta-cli__etiquetas"><% t.etiquetas.slice(0, 4).forEach(e => { %><span><%= e %></span><% }) %></span>
             <% } %>
             <div class="tarjeta-cli__pie">
-              <span class="tarjeta-cli__meta"><%= [esEmpleado ? '' : (t.asignado ? t.asignado.nombre.split(' ')[0] : 'Sin asignar'), t.ultimo_mensaje_en ? hace(t.ultimo_mensaje_en) : ''].filter(Boolean).join(' · ') %></span>
+              <% if (!esEmpleado) { %><span class="tarjeta-cli__vendedor <%= t.asignado ? '' : 'tarjeta-cli__vendedor--nadie' %>"><%- icono('user') %><%= t.asignado ? t.asignado.nombre : 'Sin asignar' %></span><% } %>
+              <span class="tarjeta-cli__meta <%= t.respuesta.contestado ? '' : 'tarjeta-cli__meta--falta' %>"><%= t.respuesta.contestado ? 'Contestado' : 'Sin contestar' %><%= t.respuesta.fecha ? ' · ' + hace(t.respuesta.fecha) : '' %></span>
               <label class="sr-only" for="etapa-<%= t.id %>">Etapa de <%= t.nombre %></label>
               <select id="etapa-<%= t.id %>" data-mover="<%= t.id %>">
                 <% columnas.forEach(c => { %><option value="<%= c.clave %>" <%= c.clave === t.etapa ? 'selected' : '' %>><%= c.nombre %></option><% }) %>

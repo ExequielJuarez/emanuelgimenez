@@ -49,10 +49,9 @@
   });
   tablero.addEventListener("scroll", marcarEtapa, { passive: true });
 
-  // Al abrir un chat se recuerda dónde estaba (filtro, etapa y altura) para dejarlo igual al volver
+  // Al abrir un chat se recuerda dónde estaba (etapa y altura; el filtro lo guarda admin.js) para dejarlo igual al volver
   document.addEventListener("click", (e) => {
     if (!e.target.closest('a[href*="de=seguimiento"]')) return;
-    sessionStorage.setItem("seguimiento:filtro", location.search);
     sessionStorage.setItem("seguimiento:lugar", JSON.stringify({ x: tablero.scrollLeft, y: window.scrollY }));
   });
   const lugar = JSON.parse(sessionStorage.getItem("seguimiento:lugar") || "null");

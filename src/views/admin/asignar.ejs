@@ -1,0 +1,64 @@
+<%- include('../partials/admin-inicio') %>
+<% const sinAsignar = chats.filter(c => !c.asignado).length;
+   const de = (id) => chats.filter(c => c.asignado && c.asignado.id === id).length; %>
+
+<div class="adm-cab">
+  <div>
+    <h1>Asignar chats</h1>
+    <p>Marcá los chats que quieras y pasáselos todos juntos a un vendedor.</p>
+  </div>
+</div>
+
+<div class="rep" id="reparto">
+  <div class="rep__filtros">
+    <label class="adm-buscar">
+      <span class="sr-only">Buscar cliente</span>
+      <%- icono('search') %>
+      <input type="search" id="repBuscar" placeholder="Buscar cliente" autocomplete="off">
+    </label>
+    <select id="repVendedor" aria-label="Mostrar chats de">
+      <option value="" data-nombre="Todos los chats">Todos los chats (<%= chats.length %>)</option>
+      <option value="sin" data-nombre="Sin asignar">Sin asignar (<%= sinAsignar %>)</option>
+      <% equipo.forEach(u => { %><option value="<%= u.id %>" data-nombre="<%= u.nombre %>"><%= u.nombre %> (<%= de(u.id) %>)</option><% }) %>
+    </select>
+  </div>
+
+  <label class="rep__todos">
+    <input type="checkbox" id="repTodos">
+    <span>Marcar todos</span>
+    <small id="repCuenta"></small>
+  </label>
+
+  <ul class="rep__lista">
+    <% chats.forEach(c => { %>
+      <li class="rep__fila" data-chat="<%= c.id %>" data-vendedor="<%= c.asignado ? c.asignado.id : '' %>" data-texto="<%= [c.nombre, c.telefono, c.ultimo_mensaje].filter(Boolean).join(' ').toLowerCase() %>">
+        <label class="rep__marca">
+          <input type="checkbox" value="<%= c.id %>" aria-label="Marcar el chat de <%= c.nombre %>">
+          <span class="rep__cliente">
+            <strong><span class="punto-canal punto-canal--<%= c.red %>"></span><%= c.nombre %></strong>
+            <span><%= c.ultimo_mensaje %></span>
+          </span>
+        </label>
+        <span class="rep__vendedor <%= c.asignado ? '' : 'rep__vendedor--nadie' %>"><%- icono('user') %><span data-nombre-vendedor><%= c.asignado ? c.asignado.nombre : 'Sin asignar' %></span></span>
+        <span class="rep__etapa etapa--<%= c.etapa %>"><%= c.etapaNombre %></span>
+        <span class="rep__estado <%= c.respuesta.contestado ? '' : 'rep__estado--falta' %>"><%= c.respuesta.contestado ? 'Contestado' : 'Sin contestar' %><% if (c.respuesta.fecha) { %> <small><%= hace(c.respuesta.fecha) %></small><% } %></span>
+        <a class="rep__ver" href="/admin/mensajes?c=<%= c.id %>&de=asignar" aria-label="Abrir el chat de <%= c.nombre %>" title="Abrir el chat"><%- icono('chevron-right') %></a>
+      </li>
+    <% }) %>
+  </ul>
+  <p class="rep__vacio" id="repVacio" hidden>No hay chats para mostrar.</p>
+
+  <%# Barra que aparece al marcar chats %>
+  <form class="rep__barra" id="repBarra" hidden>
+    <strong id="repElegidos" aria-live="polite"></strong>
+    <label class="sr-only" for="repDestino">Asignar a</label>
+    <select id="repDestino" required>
+      <option value="">Elegí un vendedor</option>
+      <% equipo.forEach(u => { %><option value="<%= u.id %>"><%= u.nombre %><%= u.rol === 'admin' ? ' (admin)' : '' %></option><% }) %>
+      <option value="sin">Dejar sin asignar</option>
+    </select>
+    <button type="submit" class="btn btn--naranja">Asignar</button>
+  </form>
+</div>
+
+<%- include('../partials/admin-fin', { scriptAdmin: 'admin-asignar' }) %>

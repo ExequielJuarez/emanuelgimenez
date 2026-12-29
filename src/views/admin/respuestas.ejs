@@ -1,0 +1,57 @@
+<%- include('../partials/admin-inicio') %>
+<% const PERIODOS = [[1, 'Hoy'], [7, '7 días'], [30, '30 días'], [90, '90 días']];
+   const enlace = (d, v) => `/admin/respuestas?dias=${d}${v ? `&vendedor=${v}` : ''}`;
+   const tardo = (m) => m < 1 ? 'menos de 1 min' : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} días`;
+   const elegido = vendedores.find(v => v.id === vendedor); %>
+
+<div class="adm-cab">
+  <div>
+    <h1>Respuestas</h1>
+    <p>Qué contestó cada vendedor y qué le falta contestar.</p>
+  </div>
+  <nav class="rep__periodos" aria-label="Período">
+    <% PERIODOS.forEach(([d, t]) => { %><a href="<%= enlace(d, vendedor) %>" <%- d === dias ? 'aria-current="page"' : '' %>><%= t %></a><% }) %>
+  </nav>
+</div>
+
+<div class="rep">
+  <%# Un cuadro por vendedor: al tocarlo se ven solo sus respuestas %>
+  <div class="vend">
+    <% vendedores.forEach(v => { %>
+      <a href="<%= enlace(dias, v.id === vendedor ? null : v.id) %>" class="vend__caja" <%- v.id === vendedor ? 'aria-current="true"' : '' %>>
+        <span class="vend__cab"><strong><%= v.nombre %></strong><small><%= v.ultima ? `Última respuesta ${hace(v.ultima)}` : 'Todavía no respondió' %></small></span>
+        <span class="vend__datos">
+          <span><b><%= v.asignados %></b>asignados</span>
+          <span><b><%= v.chats %></b>respondidos</span>
+          <span><b><%= v.mensajes %></b>mensajes</span>
+          <span class="<%= v.sinContestar ? 'vend__falta' : '' %>"><b><%= v.sinContestar %></b>sin contestar</span>
+        </span>
+      </a>
+    <% }) %>
+  </div>
+  <% if (!vendedores.length) { %><p class="rep__vacio">Todavía no hay vendedores. Crealos en <a href="/admin/equipo" class="link-azul">Equipo</a>.</p><% } %>
+
+  <div class="tablero-cab">
+    <h2><%= elegido ? `Respuestas de ${elegido.nombre}` : 'Últimas respuestas' %></h2>
+    <% if (elegido) { %><a href="<%= enlace(dias) %>" class="link-azul">Ver las de todos</a><% } else if (respuestas.length === 100) { %><p class="tablero-ayuda">Se muestran las últimas 100.</p><% } %>
+  </div>
+  <ul class="resp">
+    <% respuestas.forEach(r => { %>
+      <li>
+        <a href="/admin/mensajes?c=<%= r.contacto_id %>&de=respuestas" class="resp__fila">
+          <span class="resp__cab">
+            <strong><%- icono('user') %><%= r.vendedor %></strong>
+            <span>a <b><%= r.cliente %></b> <span class="punto-canal punto-canal--<%= r.red %>"></span></span>
+            <small><%= hace(r.fecha) %></small>
+          </span>
+          <% if (r.pregunta) { %><span class="resp__pregunta"><%= r.pregunta %></span><% } %>
+          <span class="resp__texto"><%= r.texto %></span>
+          <% if (r.error) { %><small class="resp__error">No se pudo enviar</small><% } else if (r.minutos != null) { %><small>Tardó <%= tardo(r.minutos) %> en contestar</small><% } %>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+  <% if (!respuestas.length) { %><p class="rep__vacio">No hay respuestas en este período.</p><% } %>
+</div>
+
+<%- include('../partials/admin-fin') %>

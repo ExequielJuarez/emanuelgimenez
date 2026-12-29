@@ -5,6 +5,7 @@ const mensajeria = require("../services/mensajeriaService");
 const seguimiento = require("../services/seguimientoService");
 const ventaService = require("../services/ventaService");
 const estadisticas = require("../services/estadisticasService");
+const hace = require("../helpers/hace");
 
 const err = (res, status, mensaje) => res.status(status).json({ ok: false, mensaje });
 const usuarioDe = (res) => res.locals.usuario;
@@ -102,6 +103,7 @@ module.exports = {
       res.render("admin/seguimiento", {
         titulo: "Seguimiento",
         seccion: "seguimiento",
+        hace,
         columnas,
         agenda,
         sinRespuesta,

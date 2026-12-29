@@ -135,6 +135,33 @@ module.exports = {
     return conversacion;
   },
 
+  // Asigna varias conversaciones juntas (null = sin asignar). Devuelve cuántas cambiaron
+  async asignarVarios(ids, usuarioId) {
+    const nuevo = Number(usuarioId) || null;
+    if (nuevo && !(await db.Usuario.count({ where: { id: nuevo, rol: ["empleado", "admin"] } }))) {
+      throw new Error("Esa persona no está en el equipo");
+    }
+    const lista = (await db.Contacto.findAll({ where: { id: ids }, ...conCanal })).filter((c) => (c.asignado_a || null) !== nuevo);
+    if (!lista.length) return 0;
+    const anteriores = new Map(lista.map((c) => [c.id, c.asignado_a]));
+    const cambiados = [...anteriores.keys()];
+    await db.Contacto.update({ asignado_a: nuevo }, { where: { id: cambiados } });
+
+    // Mismos avisos que asignar(), pero el vendedor recibe un solo cartel ("varias")
+    const noLeidos = new Map();
+    for (const u of new Set([nuevo, ...anteriores.values()].filter(Boolean))) noLeidos.set(u, await noLeidosTotal(u));
+    const actuales = await db.Contacto.findAll({ where: { id: cambiados }, ...conCanal });
+    for (const c of actuales) {
+      const conversacion = aConversacion(c);
+      const anterior = anteriores.get(c.id);
+      emitir("asignada", { conversacion });
+      if (anterior) emitir("eliminada", { id: c.id, varias: true, noLeidos: noLeidos.get(anterior) }, salaEmpleado(anterior));
+      if (nuevo) emitir("asignada", { conversacion, nueva: true, varias: true, noLeidos: noLeidos.get(nuevo) }, salaEmpleado(nuevo));
+    }
+    if (nuevo) emitir("asignadas", { cantidad: actuales.length }, salaEmpleado(nuevo));
+    return actuales.length;
+  },
+
   // n = { canal, contacto: {externo_id, nombre, usuario, telefono, origen?},
   //       mensaje: {externo_id, tipo, texto, media_url}, saliente? }
   // saliente = true: respuesta hecha fuera del panel (ej: desde la app de Instagram); solo se registra.

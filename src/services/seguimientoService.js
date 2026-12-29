@@ -30,8 +30,16 @@ const claveTelefono = (t) => String(t || "").replace(/\D/g, "").slice(-10);
 
 const tituloVehiculo = (v) => (v ? `${v.anio} ${v.marca} ${v.modelo}` : null);
 
+// ¿Está contestado? { contestado, fecha }: fecha de la última respuesta, o desde cuándo espera el cliente.
+// Las consultas de la web se responden por fuera: cuentan como contestadas al pasar de "Nuevo".
+function estadoDe(etapa, canal, e) {
+  if (canal === "web") return etapa === "nuevo" ? { contestado: false, fecha: e?.entrante_en || null } : { contestado: true, fecha: null };
+  const espera = !!e?.entrante_en && !(e.respuesta_id > e.entrante_id) && ABIERTAS.includes(etapa);
+  return { contestado: !espera, fecha: (espera ? e.entrante_en : e?.respuesta_en) || null };
+}
+
 // Para el tablero y la lista: los datos de seguimiento de un contacto
-function aTarjeta(c, proximos = new Map()) {
+function aTarjeta(c, proximos = new Map(), estados = new Map()) {
   const o = c.get ? c.get({ plain: true }) : c;
   return {
     id: o.id,
@@ -48,6 +56,7 @@ function aTarjeta(c, proximos = new Map()) {
     ultimo_mensaje_en: o.ultimo_mensaje_en,
     no_leidos: o.no_leidos,
     proximo: proximos.get(o.id) || null,
+    respuesta: estadoDe(o.etapa, o.canal?.tipo, estados.get(o.id)),
   };
 }
 
@@ -58,6 +67,22 @@ module.exports = {
   HORAS_SIN_RESPUESTA,
   DIAS_SIN_SEGUIMIENTO,
   etiquetasDe,
+  estadoDe,
+
+  // Último mensaje del cliente y última respuesta del equipo en cada conversación (las que fallaron no cuentan)
+  async estadosRespuesta() {
+    const filas = await db.sequelize.query(
+      `SELECT x.contacto_id, x.entrante_id, x.respuesta_id, e.creado_en AS entrante_en, r.creado_en AS respuesta_en
+         FROM (SELECT contacto_id,
+                      MAX(CASE WHEN direccion = 'entrante' THEN id END) AS entrante_id,
+                      MAX(CASE WHEN autor = 'agente' AND estado <> 'error' THEN id END) AS respuesta_id
+                 FROM mensaje GROUP BY contacto_id) x
+         LEFT JOIN mensaje e ON e.id = x.entrante_id
+         LEFT JOIN mensaje r ON r.id = x.respuesta_id`,
+      { type: QueryTypes.SELECT }
+    );
+    return new Map(filas.map((f) => [f.contacto_id, { ...f, entrante_id: Number(f.entrante_id) || 0, respuesta_id: Number(f.respuesta_id) || 0 }]));
+  },
 
   // ── Ficha del cliente ───────────────────────────────────
   async ficha(contactoId) {
@@ -270,8 +295,9 @@ module.exports = {
     });
     const proximos = new Map();
     for (const r of pendientes) if (!proximos.has(r.contacto_id)) proximos.set(r.contacto_id, { fecha: r.fecha, texto: r.texto });
+    const estados = await this.estadosRespuesta();
     const columnas = ETAPAS.filter((e) => e.clave !== "nuevo").map((e) => ({ ...e, tarjetas: [] }));
-    for (const c of lista) columnas.find((col) => col.clave === c.etapa)?.tarjetas.push(aTarjeta(c, proximos));
+    for (const c of lista) columnas.find((col) => col.clave === c.etapa)?.tarjetas.push(aTarjeta(c, proximos, estados));
     return columnas;
   },
 };

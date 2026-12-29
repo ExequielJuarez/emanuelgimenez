@@ -1,7 +1,6 @@
 <%- include('../partials/admin-inicio') %>
-<% const nombresCanal = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', zernio: 'Zernio (Facebook / Instagram / WhatsApp)', web: 'Consultas web' };
-   // Filtros por red real: lo que llega por Zernio se filtra como WhatsApp, Instagram o Facebook
-   const filtrosRed = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', web: 'Consultas web' };
+<% // Filtros por red real: lo que llega por Zernio se filtra como WhatsApp, Instagram o Facebook
+   const filtrosRed = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', web: 'Página web' };
    // Empleado: ve solo sus conversaciones, no asigna ni borra
    const esEmpleado = usuario.rol === 'empleado'; %>
 <script type="application/json" id="datosEtapas"><%- JSON.stringify(Object.fromEntries(etapas.map(e => [e.clave, e.nombre]))).replace(/</g, '\\u003c') %></script>
@@ -11,22 +10,18 @@
   <aside class="bandeja__lista" aria-label="Conversaciones">
     <div class="bandeja__cab">
       <h1>Mensajes</h1>
-      <% if (esSuperadmin) { %><button type="button" class="btn btn--gris btn--chico" id="btnSimular" title="Simular un mensaje entrante para probar"><%- icono('zap') %><span>Simular</span></button><% } %>
     </div>
 
-    <label class="adm-buscar bandeja__buscar">
-      <span class="sr-only">Buscar conversación</span>
-      <%- icono('search') %>
-      <input type="search" id="buscarConv" placeholder="Buscar nombre, teléfono o mensaje" autocomplete="off">
-    </label>
-
-    <div class="pestanas bandeja__filtros" role="group" aria-label="Filtrar por canal">
-      <button type="button" class="pestana activo" data-filtro-canal="">Todos</button>
-      <% Object.entries(filtrosRed).forEach(([tipo, nombre]) => { %>
-        <button type="button" class="pestana pestana--<%= tipo %>" data-filtro-canal="<%= tipo %>"><span class="punto-canal punto-canal--<%= tipo %>"></span><%= nombre %></button>
-      <% }) %>
-      <button type="button" class="pestana" id="filtroNoLeidos" aria-pressed="false">No leídos</button>
-      <% if (!esEmpleado) { %><button type="button" class="pestana" id="filtroSinAsignar" aria-pressed="false">Sin asignar</button><% } %>
+    <div class="bandeja__filtros">
+      <label class="adm-buscar">
+        <span class="sr-only">Buscar cliente</span>
+        <%- icono('search') %>
+        <input type="search" id="buscarConv" placeholder="Buscar cliente" autocomplete="off">
+      </label>
+      <select id="filtroCanal" aria-label="Mostrar mensajes de">
+        <option value="">Todos</option>
+        <% Object.entries(filtrosRed).forEach(([tipo, nombre]) => { %><option value="<%= tipo %>"><%= nombre %></option><% }) %>
+      </select>
     </div>
 
     <ul class="conversaciones" id="listaConv" aria-live="polite"></ul>
@@ -186,33 +181,5 @@
 <% ['whatsapp', 'instagram', 'facebook', 'telegram', 'bot', 'user', 'alert', 'check-circle', 'clock', 'message-circle', 'zap', 'car', 'phone', 'trash', 'tag'].forEach(n => { %>
   <template id="ico-<%= n %>"><%- icono(n) %></template>
 <% }) %>
-
-<%# Simulador de mensaje entrante %>
-<div class="modal" id="modalSimular" role="dialog" aria-modal="true" aria-labelledby="simularTitulo" hidden>
-  <div class="modal__caja modal__caja--chica">
-    <div class="modal__cab">
-      <h3 id="simularTitulo"><span class="punto"></span>Simular mensaje</h3>
-      <button type="button" class="icono-btn icono-btn--claro" data-cerrar aria-label="Cerrar"><%- icono('x') %></button>
-    </div>
-    <form class="asesor" id="formSimular">
-      <p class="panel__ayuda" style="margin:0">Hace de cuenta que un cliente escribe por un canal: sirve para probar la bandeja y los chatbots sin conectar nada.</p>
-      <label class="campo">
-        <span>Canal</span>
-        <select name="canal_id">
-          <% canales.forEach(c => { %><option value="<%= c.id %>"><%= nombresCanal[c.tipo] %><%= c.nombre !== nombresCanal[c.tipo] ? ` · ${c.nombre}` : '' %></option><% }) %>
-        </select>
-      </label>
-      <label class="campo">
-        <span>Nombre del cliente</span>
-        <input type="text" name="nombre" maxlength="80" value="Cliente de prueba" required>
-      </label>
-      <label class="campo">
-        <span>Mensaje</span>
-        <textarea name="texto" rows="2" maxlength="1000" required placeholder="Hola, ¿qué autos tienen?">Hola, ¿qué autos tienen?</textarea>
-      </label>
-      <button type="submit" class="btn btn--naranja btn--bloque"><%- icono('zap') %>Enviar como cliente</button>
-    </form>
-  </div>
-</div>
 
 <%- include('../partials/admin-fin', { scriptAdmin: ['admin-mensajes', 'admin-ficha'] }) %>

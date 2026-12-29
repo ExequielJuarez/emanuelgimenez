@@ -142,8 +142,10 @@
     socket.on("asignada", (d) => {
       if (!d.nueva) return;
       if (typeof d.noLeidos === "number") contadorMensajes(d.noLeidos);
-      toast(`📥 Te asignaron la conversación con ${d.conversacion.nombre}`);
+      if (!d.varias) toast(`📥 Te asignaron la conversación con ${d.conversacion.nombre}`);
     });
+    // Varias juntas: un solo aviso
+    socket.on("asignadas", (d) => toast(d.cantidad === 1 ? "📥 Te asignaron un chat nuevo" : `📥 Te asignaron ${d.cantidad} chats`));
   }
 
   // Vehículos: mostrar el panel "Importar Excel" y el nombre del archivo elegido
@@ -158,6 +160,12 @@
       $("#nombreExcel").textContent = e.target.files[0]?.name || "Elegir el Excel (.xlsx)";
     });
   }
+
+  // Al abrir un chat desde otra sección (?de=…) se guarda su filtro, para volver igual
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href*="&de="]');
+    if (a) sessionStorage.setItem(`${new URL(a.href).searchParams.get("de")}:filtro`, location.search);
+  });
 
   // Recordatorios vencidos o de hoy (número en "Seguimiento")
   function contadorRecordatorios(n) {
