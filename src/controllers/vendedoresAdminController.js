@@ -1,4 +1,4 @@
-// Asignar varios chats a la vez y ver qué contestó cada vendedor.
+// Asignar varios chats a la vez y ver los chats de cada vendedor.
 // Solo administradores: soloEmpleadoPermitido no deja entrar a los empleados.
 const mensajeria = require("../services/mensajeriaService");
 const vendedores = require("../services/vendedoresService");
@@ -28,11 +28,11 @@ module.exports = {
     }
   },
 
-  // GET /admin/respuestas?dias=&vendedor=
+  // GET /admin/respuestas?abiertos=1,2 (vendedores desplegados)
   async respuestas(req, res, next) {
     try {
-      const datos = await vendedores.respuestas({ dias: req.query.dias, vendedor: req.query.vendedor });
-      res.render("admin/respuestas", { titulo: "Respuestas", seccion: "respuestas", ...datos, hace });
+      const abiertos = String(req.query.abiertos || "").split(",").map(Number);
+      res.render("admin/respuestas", { titulo: "Respuestas", seccion: "respuestas", vendedores: await vendedores.porVendedor(), abiertos, hace });
     } catch (e) {
       next(e);
     }

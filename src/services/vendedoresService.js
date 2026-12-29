@@ -1,6 +1,6 @@
 // Control de los vendedores (solo administradores):
 //   chats()      → todos los chats con su vendedor, etapa y si están contestados (para repartirlos)
-//   respuestas() → qué contestó cada vendedor en el período
+//   porVendedor() → cada vendedor con sus chats asignados, separados en contestados y sin contestar
 const { QueryTypes } = require("sequelize");
 const db = require("../model/database/models");
 const mensajeria = require("./mensajeriaService");
@@ -33,79 +33,42 @@ module.exports = {
     }));
   },
 
-  async respuestas({ dias = 7, vendedor = null } = {}) {
-    dias = [1, 7, 30, 90].includes(Number(dias)) ? Number(dias) : 7;
-    const desde = new Date();
-    desde.setHours(0, 0, 0, 0);
-    desde.setDate(desde.getDate() - (dias - 1));
-
-    const equipo = await mensajeria.equipo();
-    const enviados = await db.sequelize.query(
-      `SELECT usuario_id, COUNT(*) AS mensajes, COUNT(DISTINCT contacto_id) AS chats
-         FROM mensaje
-        WHERE autor = 'agente' AND usuario_id IS NOT NULL AND estado <> 'error' AND creado_en >= :desde
-        GROUP BY usuario_id`,
-      { replacements: { desde }, type: QueryTypes.SELECT }
-    );
-    const ultimas = await db.sequelize.query(
-      "SELECT usuario_id, MAX(creado_en) AS ultima FROM mensaje WHERE autor = 'agente' AND usuario_id IS NOT NULL AND estado <> 'error' GROUP BY usuario_id",
-      { type: QueryTypes.SELECT }
-    );
-    const chats = await this.chats();
-    const vendedores = equipo
+  async porVendedor() {
+    const [equipo, chats, ultimas, autores] = await Promise.all([
+      mensajeria.equipo(),
+      this.chats(),
+      db.sequelize.query(
+        "SELECT usuario_id, MAX(creado_en) AS ultima FROM mensaje WHERE autor = 'agente' AND usuario_id IS NOT NULL AND estado <> 'error' GROUP BY usuario_id",
+        { type: QueryTypes.SELECT }
+      ),
+      // Quién mandó la última respuesta en cada chat (pudo ser otro, antes de asignárselo)
+      db.sequelize.query(
+        `SELECT m.contacto_id, m.usuario_id, u.nombre
+           FROM (SELECT MAX(id) AS id FROM mensaje WHERE autor = 'agente' AND estado <> 'error' GROUP BY contacto_id) x
+           JOIN mensaje m ON m.id = x.id
+           JOIN usuario u ON u.id = m.usuario_id`,
+        { type: QueryTypes.SELECT }
+      ),
+    ]);
+    const autorDe = new Map(autores.map((a) => [a.contacto_id, a]));
+    return equipo
       .map((u) => {
         const suyos = chats.filter((c) => c.asignado?.id === u.id);
-        const env = enviados.find((e) => e.usuario_id === u.id);
         return {
           ...u,
           asignados: suyos.length,
-          sinContestar: suyos.filter((c) => !c.respuesta.contestado).length,
-          mensajes: Number(env?.mensajes || 0),
-          chats: Number(env?.chats || 0),
+          contestados: suyos
+            .filter((c) => c.respuesta.contestado)
+            .map((c) => {
+              const autor = c.respuesta.fecha && autorDe.get(c.id);
+              return { ...c, contestoOtro: autor && autor.usuario_id !== u.id ? autor.nombre : null };
+            }),
+          // Primero el que espera hace más tiempo
+          faltan: suyos.filter((c) => !c.respuesta.contestado).sort((a, b) => new Date(a.respuesta.fecha) - new Date(b.respuesta.fecha)),
           ultima: ultimas.find((x) => x.usuario_id === u.id)?.ultima || null,
         };
       })
-      // Un administrador que no atiende chats no suma nada acá
-      .filter((u) => u.rol === "empleado" || u.asignados || u.mensajes);
-
-    const elegido = equipo.find((u) => u.id === Number(vendedor))?.id || null;
-    const ids = elegido ? [elegido] : equipo.map((u) => u.id);
-    // Cada respuesta, con el último mensaje del cliente antes de ella
-    const filas = ids.length
-      ? await db.sequelize.query(
-          `SELECT m.id, m.texto, m.estado, m.creado_en, u.nombre AS vendedor,
-                  c.id AS contacto_id, COALESCE(c.nombre, c.usuario, c.telefono) AS cliente, c.origen, k.tipo AS canal,
-                  e.id AS pregunta_id, e.texto AS pregunta, e.creado_en AS pregunta_en,
-                  (SELECT COUNT(*) FROM mensaje x
-                    WHERE x.contacto_id = m.contacto_id AND x.autor = 'agente' AND x.id > e.id AND x.id < m.id) AS previas
-             FROM mensaje m
-             JOIN usuario u ON u.id = m.usuario_id
-             JOIN contacto c ON c.id = m.contacto_id
-             JOIN canal k ON k.id = c.canal_id
-             LEFT JOIN mensaje e ON e.id = (SELECT MAX(y.id) FROM mensaje y
-                                             WHERE y.contacto_id = m.contacto_id AND y.direccion = 'entrante' AND y.id < m.id)
-            WHERE m.autor = 'agente' AND m.usuario_id IN (:ids) AND m.creado_en >= :desde
-            ORDER BY m.id DESC LIMIT 100`,
-          { replacements: { ids, desde }, type: QueryTypes.SELECT }
-        )
-      : [];
-    return {
-      dias,
-      vendedor: elegido,
-      vendedores,
-      respuestas: filas.map((f) => ({
-        id: f.id,
-        texto: f.texto,
-        error: f.estado === "error",
-        fecha: f.creado_en,
-        vendedor: f.vendedor,
-        contacto_id: f.contacto_id,
-        cliente: f.cliente || "Cliente",
-        red: redDe(f.canal, f.origen),
-        pregunta: f.pregunta,
-        // Cuánto tardó: solo en la primera respuesta a ese mensaje
-        minutos: f.pregunta_id && !Number(f.previas) ? Math.max(0, (new Date(f.creado_en) - new Date(f.pregunta_en)) / 60000) : null,
-      })),
-    };
+      // Un administrador sin chats asignados no aparece
+      .filter((u) => u.rol === "empleado" || u.asignados);
   },
 };
