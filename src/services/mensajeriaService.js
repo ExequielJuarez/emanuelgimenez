@@ -73,6 +73,8 @@ const conCanal = {
 };
 const conAgente = { include: [{ model: db.Usuario, as: "agente", attributes: ["nombre"] }] };
 
+// Un mensaje cuenta como nuevo (no_leidos) hasta que contesta una persona del equipo:
+// abrir el chat o que responda el bot no lo saca.
 // No leídos: de todo (administradores) o solo de las conversaciones de un empleado
 async function noLeidosTotal(empleadoId = null) {
   return (await db.Contacto.sum("no_leidos", empleadoId ? { where: { asignado_a: empleadoId } } : {})) || 0;
@@ -262,7 +264,8 @@ module.exports = {
     }
     const mensaje = await db.Mensaje.create(datos);
     const cambios = { ultimo_mensaje: resumen(texto), ultimo_mensaje_en: mensaje.creado_en };
-    if (autor === "agente") cambios.no_leidos = 0;
+    // Contestó una persona (y el mensaje salió): deja de estar como nuevo
+    if (autor === "agente" && datos.estado !== "error") cambios.no_leidos = 0;
     await contacto.update(cambios);
 
     // Si responde una persona, el bot se pausa un rato en esa conversación
@@ -291,7 +294,8 @@ module.exports = {
         { model: db.Canal, as: "canal", attributes: ["id", "tipo", "nombre", "estado"], ...(canal ? { where: { tipo: canal } } : {}) },
         { model: db.Usuario, as: "asignado", attributes: ["id", "nombre"] },
       ],
-      order: [["ultimo_mensaje_en", "DESC"], ["id", "DESC"]],
+      // Primero los que esperan respuesta: así no quedan afuera por viejos
+      order: [[db.sequelize.literal("`Contacto`.`no_leidos` > 0"), "DESC"], ["ultimo_mensaje_en", "DESC"], ["id", "DESC"]],
       limit: 200,
     });
     return lista.map(aConversacion);
@@ -329,12 +333,15 @@ module.exports = {
     return mensaje;
   },
 
-  // Devuelve los no leídos de quien la marcó (todo, o solo lo suyo si es empleado)
-  async marcarLeido(id, usuario = null) {
-    const contacto = await db.Contacto.findByPk(id, { attributes: ["id", "asignado_a"] });
-    await db.Contacto.update({ no_leidos: 0 }, { where: { id } });
-    await avisar("leido", { id: Number(id) }, contacto?.asignado_a);
-    return noLeidosTotal(usuario?.rol === "empleado" ? usuario.id : null);
+  // Consultas de la web: se contestan por fuera (WhatsApp o teléfono). Dejan de estar como nuevas
+  // cuando no queda ninguna consulta en "Nueva" o cuando el cliente pasó de etapa ({ porEtapa: true })
+  async consultaAtendida(id, { porEtapa = false } = {}) {
+    const contacto = await db.Contacto.findByPk(id, { include: [{ model: db.Canal, as: "canal", attributes: ["tipo"] }] });
+    if (contacto?.canal?.tipo !== "web" || !contacto.no_leidos) return;
+    const atendida = porEtapa ? contacto.etapa !== "nuevo" : !(await db.Consulta.count({ where: { contacto_id: id, estado: "nueva" } }));
+    if (!atendida) return;
+    await contacto.update({ no_leidos: 0 });
+    await avisar("leido", { id: Number(id) }, contacto.asignado_a);
   },
 
   async pausarBot(id, minutos, { avisar: conAviso = true } = {}) {

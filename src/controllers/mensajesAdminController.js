@@ -87,15 +87,6 @@ module.exports = {
     }
   },
 
-  async leido(req, res, next) {
-    try {
-      if (await sinPermiso(req, res)) return;
-      res.json({ ok: true, noLeidos: await mensajeria.marcarLeido(Number(req.params.id), res.locals.usuario) });
-    } catch (e) {
-      next(e);
-    }
-  },
-
   // PATCH /admin/api/conversaciones/:id/bot { pausado: true|false }
   async bot(req, res, next) {
     try {

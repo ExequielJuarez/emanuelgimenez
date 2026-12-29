@@ -40,6 +40,7 @@ module.exports = {
     try {
       if (await sinPermiso(req, res)) return;
       await seguimiento.guardarFicha(Number(req.params.id), req.body);
+      if (req.body.etapa) await mensajeria.consultaAtendida(Number(req.params.id), { porEtapa: true });
       const conversacion = await mensajeria.avisarCambio(Number(req.params.id));
       res.json({ ok: true, conversacion, ficha: await seguimiento.ficha(Number(req.params.id)) });
     } catch (e) {

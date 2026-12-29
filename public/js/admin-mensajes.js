@@ -2,7 +2,7 @@
 // respuestas, pausa del bot y actualización en tiempo real por WebSocket.
 (() => {
   const { $, $$ } = window.EG;
-  const { toast, pedir, confirmar, contadorMensajes, contadorConsultas, socket } = window.ADM;
+  const { toast, pedir, confirmar, contadorConsultas, socket } = window.ADM;
 
   const bandeja = $("#bandeja");
   const listaEl = $("#listaConv");
@@ -127,7 +127,11 @@
       p.append(icono("bot"));
       fila2.append(p);
     }
-    if (c.no_leidos) fila2.append(el("b", "conv__n", c.no_leidos > 99 ? "99+" : String(c.no_leidos)));
+    if (c.no_leidos) {
+      const n = el("b", "conv__n", c.no_leidos === 1 ? "1 nuevo" : `${c.no_leidos > 99 ? "99+" : c.no_leidos} nuevos`);
+      n.title = "Todavía no contestó una persona del equipo";
+      fila1.append(n);
+    }
     cuerpo.append(fila1, fila2);
     b.append(cuerpo);
     b.addEventListener("click", () => abrir(c.id));
@@ -136,7 +140,8 @@
   }
 
   function pintarLista() {
-    const visibles = estado.conversaciones.filter(coincideFiltro);
+    // Arriba los que esperan que conteste una persona; después, el resto
+    const visibles = estado.conversaciones.filter(coincideFiltro).sort((a, b) => !!b.no_leidos - !!a.no_leidos);
     listaEl.replaceChildren(...visibles.map(itemConversacion));
     $("#listaVacia").hidden = visibles.length > 0;
     $("#listaVaciaTexto").textContent = estado.conversaciones.length
@@ -362,7 +367,6 @@
     pintarMensajes();
     // La ficha del cliente (admin-ficha.js) se entera de qué conversación se abrió
     document.dispatchEvent(new CustomEvent("conversacion:abierta", { detail: r.conversacion }));
-    if (r.conversacion.no_leidos) marcarLeido(id);
     if (enfocar && !esWeb(r.conversacion) && window.matchMedia("(hover: hover)").matches) campo.focus();
   }
 
@@ -386,13 +390,6 @@
     // admin.js guarda con qué filtro estaba
     location.href = `/admin/${vieneDe}${sessionStorage.getItem(`${vieneDe}:filtro`) || ""}`;
   });
-
-  async function marcarLeido(id) {
-    const c = estado.conversaciones.find((x) => x.id === Number(id));
-    if (c) { c.no_leidos = 0; pintarLista(); }
-    const r = await pedir(`/admin/api/conversaciones/${id}/leido`, { metodo: "POST" });
-    if (r.ok) contadorMensajes(r.noLeidos);
-  }
 
   // Mensajes anteriores
   $("#btnAnteriores").addEventListener("click", async () => {
@@ -474,11 +471,6 @@
       const c = d.conversacion;
       if (c.id === estado.abierta) {
         agregarMensaje(d.mensaje);
-        // Si la estoy mirando, el mensaje entrante ya está leído
-        if (d.mensaje.direccion === "entrante" && !document.hidden) {
-          c.no_leidos = 0;
-          marcarLeido(c.id);
-        }
         pintarCabecera(c);
       }
       actualizarConversacion(c);
@@ -520,13 +512,6 @@
       if (estado.abierta) abrir(estado.abierta, { enfocar: false });
     });
   }
-  // Al volver a la pestaña, lo abierto queda leído
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && estado.abierta) {
-      const c = estado.conversaciones.find((x) => x.id === estado.abierta);
-      if (c?.no_leidos) marcarLeido(c.id);
-    }
-  });
 
   // ── Inicio ──────────────────────────────────────────────
   cargarLista().then(() => {

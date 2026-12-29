@@ -85,7 +85,6 @@ router.get("/mensajes", mensajes.bandeja);
 router.get("/api/conversaciones", mensajes.conversaciones);
 router.get("/api/conversaciones/:id/mensajes", mensajes.mensajes);
 router.post("/api/conversaciones/:id/mensajes", mensajes.enviar);
-router.post("/api/conversaciones/:id/leido", mensajes.leido);
 router.patch("/api/conversaciones/:id/bot", mensajes.bot);
 router.patch("/api/conversaciones/:id/asignar", mensajes.asignar);
 router.delete("/api/conversaciones/:id", mensajes.eliminar);

@@ -194,6 +194,7 @@ module.exports = {
       // Consulta respondida → el cliente pasa de "Nuevo" a "Contactado" en el seguimiento
       if (c.contacto_id && c.estado !== "nueva") {
         await seguimiento.marcarContactado(c.contacto_id);
+        await mensajeria.consultaAtendida(c.contacto_id);
         await mensajeria.avisarCambio(c.contacto_id);
       }
       res.json({ ok: true, estado: c.estado, nota: c.nota, nuevas: await consultaService.nuevas() });

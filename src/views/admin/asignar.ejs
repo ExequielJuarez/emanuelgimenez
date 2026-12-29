@@ -10,24 +10,39 @@
 </div>
 
 <div class="rep" id="reparto">
-  <div class="rep__filtros">
-    <label class="adm-buscar">
-      <span class="sr-only">Buscar cliente</span>
-      <%- icono('search') %>
-      <input type="search" id="repBuscar" placeholder="Buscar cliente" autocomplete="off">
-    </label>
-    <select id="repVendedor" aria-label="Mostrar chats de">
-      <option value="" data-nombre="Todos los chats">Todos los chats (<%= chats.length %>)</option>
-      <option value="sin" data-nombre="Sin asignar">Sin asignar (<%= sinAsignar %>)</option>
-      <% equipo.forEach(u => { %><option value="<%= u.id %>" data-nombre="<%= u.nombre %>"><%= u.nombre %> (<%= de(u.id) %>)</option><% }) %>
-    </select>
-  </div>
+  <%# Queda fijo arriba al bajar por la lista %>
+  <div class="rep__arriba">
+    <div class="rep__filtros">
+      <label class="adm-buscar">
+        <span class="sr-only">Buscar cliente</span>
+        <%- icono('search') %>
+        <input type="search" id="repBuscar" placeholder="Buscar cliente" autocomplete="off">
+      </label>
+      <select id="repVendedor" aria-label="Mostrar chats de">
+        <option value="" data-nombre="Todos los chats">Todos los chats (<%= chats.length %>)</option>
+        <option value="sin" data-nombre="Sin asignar">Sin asignar (<%= sinAsignar %>)</option>
+        <% equipo.forEach(u => { %><option value="<%= u.id %>" data-nombre="<%= u.nombre %>"><%= u.nombre %> (<%= de(u.id) %>)</option><% }) %>
+      </select>
+    </div>
 
-  <label class="rep__todos">
-    <input type="checkbox" id="repTodos">
-    <span>Marcar todos</span>
-    <small id="repCuenta"></small>
-  </label>
+    <%# Barra que aparece al marcar chats %>
+    <form class="rep__barra" id="repBarra" hidden>
+      <strong id="repElegidos" aria-live="polite"></strong>
+      <label class="sr-only" for="repDestino">Asignar a</label>
+      <select id="repDestino" required>
+        <option value="">Elegí un vendedor</option>
+        <% equipo.forEach(u => { %><option value="<%= u.id %>"><%= u.nombre %><%= u.rol === 'admin' ? ' (admin)' : '' %></option><% }) %>
+        <option value="sin">Dejar sin asignar</option>
+      </select>
+      <button type="submit" class="btn btn--naranja">Asignar</button>
+    </form>
+
+    <label class="rep__todos">
+      <input type="checkbox" id="repTodos">
+      <span>Marcar todos</span>
+      <small id="repCuenta"></small>
+    </label>
+  </div>
 
   <ul class="rep__lista">
     <% chats.forEach(c => { %>
@@ -47,18 +62,6 @@
     <% }) %>
   </ul>
   <p class="rep__vacio" id="repVacio" hidden>No hay chats para mostrar.</p>
-
-  <%# Barra que aparece al marcar chats %>
-  <form class="rep__barra" id="repBarra" hidden>
-    <strong id="repElegidos" aria-live="polite"></strong>
-    <label class="sr-only" for="repDestino">Asignar a</label>
-    <select id="repDestino" required>
-      <option value="">Elegí un vendedor</option>
-      <% equipo.forEach(u => { %><option value="<%= u.id %>"><%= u.nombre %><%= u.rol === 'admin' ? ' (admin)' : '' %></option><% }) %>
-      <option value="sin">Dejar sin asignar</option>
-    </select>
-    <button type="submit" class="btn btn--naranja">Asignar</button>
-  </form>
 </div>
 
 <%- include('../partials/admin-fin', { scriptAdmin: 'admin-asignar' }) %>

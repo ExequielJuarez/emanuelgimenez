@@ -6,7 +6,7 @@
 const PERMITIDAS = [
   ["GET", /^\/mensajes$/],
   ["GET", /^\/api\/conversaciones$/],
-  ["*", /^\/api\/conversaciones\/\d+\/(mensajes|leido|bot|ficha|recordatorios)$/],
+  ["*", /^\/api\/conversaciones\/\d+\/(mensajes|bot|ficha|recordatorios)$/],
   ["*", /^\/api\/recordatorios\/\d+$/],
   ["GET", /^\/seguimiento$/],
   ["PATCH", /^\/consultas\/\d+$/],

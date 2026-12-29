@@ -98,6 +98,23 @@ module.exports = async function actualizar() {
   for (const c of pendientes) await mensajeria.consulta(c, { fecha: c.creado_en, leido: c.estado !== "nueva" });
   if (pendientes.length) console.log(`   📩 ${pendientes.length} consulta(s) pasadas a Mensajes`);
 
+  // Mensajes nuevos = los que todavía no contestó una persona. Antes se marcaban como leídos con solo abrir
+  // el chat: se recuperan los de los últimos 30 días que siguen sin respuesta.
+  await db.sequelize.query(
+    `UPDATE contacto c
+       JOIN canal k ON k.id = c.canal_id
+       JOIN (SELECT m.contacto_id, COUNT(*) AS n
+               FROM mensaje m
+               LEFT JOIN (SELECT contacto_id, MAX(id) AS id FROM mensaje
+                           WHERE autor = 'agente' AND estado <> 'error' GROUP BY contacto_id) r ON r.contacto_id = m.contacto_id
+              WHERE m.direccion = 'entrante' AND m.id > COALESCE(r.id, 0) AND m.creado_en > ?
+              GROUP BY m.contacto_id) x ON x.contacto_id = c.id
+        SET c.no_leidos = x.n
+      WHERE c.no_leidos < x.n
+        AND ((k.tipo <> 'web' AND c.etapa IN ('nuevo', 'contactado', 'visita', 'negociacion')) OR (k.tipo = 'web' AND c.etapa = 'nuevo'))`,
+    { replacements: [new Date(Date.now() - 30 * 86400000)] }
+  );
+
   await superadmin();
 };
 
