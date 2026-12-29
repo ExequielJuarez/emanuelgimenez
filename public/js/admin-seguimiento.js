@@ -15,6 +15,8 @@
     $$("[data-columna]", tablero).forEach((col) => {
       const n = $$("[data-tarjeta]", col).length;
       $("[data-contador-col]", col).textContent = n;
+      const enNav = $(`[data-ir="${col.dataset.columna}"] b`);
+      if (enNav) enNav.textContent = n;
       let vacio = $("[data-vacio]", col);
       if (!n && !vacio) {
         vacio = document.createElement("p");
@@ -25,6 +27,41 @@
       }
       if (n && vacio) vacio.remove();
     });
+  }
+
+  // Celular: los botones de etapa llevan a su columna, y se marca la que se está viendo
+  const nav = $("#etapasNav");
+  const columnas = $$("[data-columna]", tablero);
+  const marcarEtapa = () => {
+    const n = Math.round(tablero.scrollLeft / (columnas[1].offsetLeft - columnas[0].offsetLeft || 1));
+    $$("[data-ir]", nav).forEach((b, i) => {
+      if (i !== n) return b.removeAttribute("aria-current");
+      if (b.hasAttribute("aria-current")) return;
+      b.setAttribute("aria-current", "true");
+      nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+    });
+  };
+  nav.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ir]");
+    if (!b) return;
+    const col = columnas.find((c) => c.dataset.columna === b.dataset.ir);
+    tablero.scrollTo({ left: col.offsetLeft - columnas[0].offsetLeft, behavior: "smooth" });
+  });
+  tablero.addEventListener("scroll", marcarEtapa, { passive: true });
+
+  // Al abrir un chat se recuerda dónde estaba (filtro, etapa y altura) para dejarlo igual al volver
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest('a[href*="de=seguimiento"]')) return;
+    sessionStorage.setItem("seguimiento:filtro", location.search);
+    sessionStorage.setItem("seguimiento:lugar", JSON.stringify({ x: tablero.scrollLeft, y: window.scrollY }));
+  });
+  const lugar = JSON.parse(sessionStorage.getItem("seguimiento:lugar") || "null");
+  if (lugar) {
+    sessionStorage.removeItem("seguimiento:lugar");
+    if (document.referrer.includes("/admin/mensajes")) {
+      tablero.scrollTo({ left: lugar.x, behavior: "instant" });
+      window.scrollTo({ top: lugar.y, behavior: "instant" });
+    }
   }
 
   // Pone la tarjeta en su columna (arriba de todo)

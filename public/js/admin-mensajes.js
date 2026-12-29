@@ -26,6 +26,8 @@
   };
   const soloTel = (tel) => String(tel || "").replace(/[^\d+]/g, "");
   const ESTADOS_CONSULTA = { nueva: "Nueva", contactado: "Contactado", cerrada: "Cerrada" };
+  // Si se llegó desde Seguimiento, la flecha de volver lleva de nuevo ahí (también en PC)
+  const deSeguimiento = new URLSearchParams(location.search).get("de") === "seguimiento";
   const canalInicial = new URLSearchParams(location.search).get("canal") || "";
   // Empleado: solo ve sus conversaciones; no asigna ni borra
   const esEmpleado = bandeja.dataset.rol === "empleado";
@@ -361,7 +363,7 @@
     bandeja.classList.add("con-chat");
     $("#chatVacio").hidden = true;
     $("#chatAbierto").hidden = false;
-    history.replaceState(null, "", `/admin/mensajes?c=${id}`);
+    history.replaceState(null, "", `/admin/mensajes?c=${id}${deSeguimiento ? "&de=seguimiento" : ""}`);
 
     const r = await pedir(`/admin/api/conversaciones/${id}/mensajes`);
     if (!r.ok) {
@@ -388,7 +390,17 @@
     history.replaceState(null, "", "/admin/mensajes");
     document.dispatchEvent(new CustomEvent("conversacion:cerrada"));
   }
-  $("#btnVolver").addEventListener("click", cerrarChat);
+  const btnVolver = $("#btnVolver");
+  if (deSeguimiento) {
+    bandeja.classList.add("de-seguimiento");
+    btnVolver.title = "Volver a Seguimiento";
+    btnVolver.setAttribute("aria-label", btnVolver.title);
+  }
+  btnVolver.addEventListener("click", () => {
+    if (!deSeguimiento) return cerrarChat();
+    // admin-seguimiento.js guarda con qué filtro estaba
+    location.href = `/admin/seguimiento${sessionStorage.getItem("seguimiento:filtro") || ""}`;
+  });
 
   async function marcarLeido(id) {
     const c = estado.conversaciones.find((x) => x.id === Number(id));

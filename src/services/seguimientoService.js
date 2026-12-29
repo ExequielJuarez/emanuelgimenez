@@ -243,6 +243,7 @@ module.exports = {
   },
 
   // ── Tablero (embudo) ────────────────────────────────────
+  // Va de "Contactado" en adelante: los nuevos se atienden desde Mensajes y entran acá con la primera respuesta
   async tablero(usuario, { asignado = "" } = {}) {
     const where = {};
     if (esEmpleado(usuario)) where.asignado_a = usuario.id;
@@ -250,7 +251,7 @@ module.exports = {
     else if (Number(asignado)) where.asignado_a = Number(asignado);
     // Vendidos y perdidos: solo los de los últimos 60 días (si no, el tablero se llena)
     const hace60 = new Date(Date.now() - 60 * 86400000);
-    where[Op.or] = [{ etapa: ABIERTAS }, { etapa: ["vendido", "perdido"], etapa_en: { [Op.gte]: hace60 } }];
+    where[Op.or] = [{ etapa: ABIERTAS.filter((e) => e !== "nuevo") }, { etapa: ["vendido", "perdido"], etapa_en: { [Op.gte]: hace60 } }];
     const lista = await db.Contacto.findAll({
       where,
       include: [
@@ -269,7 +270,7 @@ module.exports = {
     });
     const proximos = new Map();
     for (const r of pendientes) if (!proximos.has(r.contacto_id)) proximos.set(r.contacto_id, { fecha: r.fecha, texto: r.texto });
-    const columnas = ETAPAS.map((e) => ({ ...e, tarjetas: [] }));
+    const columnas = ETAPAS.filter((e) => e.clave !== "nuevo").map((e) => ({ ...e, tarjetas: [] }));
     for (const c of lista) columnas.find((col) => col.clave === c.etapa)?.tarjetas.push(aTarjeta(c, proximos));
     return columnas;
   },

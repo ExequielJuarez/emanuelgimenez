@@ -12,12 +12,15 @@
    const esEmpleado = usuario.rol === 'empleado';
    const totalTarjetas = columnas.reduce((s, c) => s + c.tarjetas.length, 0); %>
 
+<%# Título, filtro y avisos: solo administradores. Un empleado ve directamente el tablero %>
+<% if (esEmpleado) { %>
+<h1 class="sr-only">Seguimiento</h1>
+<% } else { %>
 <div class="adm-cab">
   <div>
     <h1>Seguimiento</h1>
-    <p><%= esEmpleado ? 'Tus clientes, en qué etapa está cada uno y qué tenés que hacer hoy.' : 'Cada cliente en su etapa, alertas y recordatorios del equipo.' %></p>
+    <p>Cada cliente en su etapa, alertas y recordatorios del equipo.</p>
   </div>
-  <% if (!esEmpleado) { %>
     <form method="GET" class="seg-filtro">
       <label for="filtroAsignado" class="sr-only">Ver clientes de</label>
       <select id="filtroAsignado" name="asignado" onchange="this.form.submit()">
@@ -26,19 +29,20 @@
         <% equipo.forEach(u => { %><option value="<%= u.id %>" <%= String(u.id) === asignado ? 'selected' : '' %>><%= u.nombre %></option><% }) %>
       </select>
     </form>
-  <% } %>
 </div>
 
 <%# ── Alertas y agenda ── %>
 <div class="alertas">
   <section class="alerta-caja alerta-caja--rojo">
-    <h2><%- icono('alert') %>Sin respuesta <small>(+<%= horas %> h)</small><b><%= sinRespuesta.length %></b></h2>
-    <% if (!sinRespuesta.length) { %>
-      <p class="alerta-caja__ok"><%- icono('check-circle') %>Todos los clientes tienen respuesta.</p>
-    <% } else { %>
+    <div class="alerta-caja__cab">
+      <span class="alerta-caja__icono"><%- icono('alert') %></span>
+      <div><h2>Sin respuesta</h2><p><%= sinRespuesta.length ? `Esperan hace más de ${horas} h` : 'Todos tienen respuesta' %></p></div>
+      <b><%= sinRespuesta.length %></b>
+    </div>
+    <% if (sinRespuesta.length) { %>
       <ul>
         <% sinRespuesta.slice(0, 8).forEach(a => { %>
-          <li><a href="/admin/mensajes?c=<%= a.id %>"><span class="punto-canal punto-canal--<%= redDe(a) %>"></span><strong><%= a.nombre %></strong><span><%= hace(a.desde) %><%= a.asignado ? ' · ' + a.asignado : (esEmpleado ? '' : ' · sin asignar') %></span></a></li>
+          <li><a href="/admin/mensajes?c=<%= a.id %>&de=seguimiento"><span class="punto-canal punto-canal--<%= redDe(a) %>"></span><strong><%= a.nombre %></strong><span><%= hace(a.desde) %><%= esEmpleado ? '' : ' · ' + (a.asignado || 'sin asignar') %></span></a></li>
         <% }) %>
       </ul>
       <% if (sinRespuesta.length > 8) { %><p class="alerta-caja__mas">y <%= sinRespuesta.length - 8 %> más</p><% } %>
@@ -46,15 +50,17 @@
   </section>
 
   <section class="alerta-caja alerta-caja--naranja">
-    <h2><%- icono('clock') %>Hoy y vencidos<b data-contador-agenda><%= agenda.filter(r => r.estado !== 'proximo').length %></b></h2>
-    <% if (!agenda.length) { %>
-      <p class="alerta-caja__ok"><%- icono('check-circle') %>No hay recordatorios pendientes.</p>
-    <% } else { %>
+    <div class="alerta-caja__cab">
+      <span class="alerta-caja__icono"><%- icono('clock') %></span>
+      <div><h2>Recordatorios</h2><p><%= agenda.length ? 'De hoy, vencidos y próximos' : 'No hay pendientes' %></p></div>
+      <b data-contador-agenda><%= agenda.filter(r => r.estado !== 'proximo').length %></b>
+    </div>
+    <% if (agenda.length) { %>
       <ul class="agenda">
         <% agenda.slice(0, 10).forEach(r => { %>
           <li class="agenda__item agenda__item--<%= r.estado %>" data-recordatorio="<%= r.id %>">
             <button type="button" class="agenda__hecho" data-hecho="<%= r.id %>" aria-label="Marcar como hecho: <%= r.texto %>" title="Marcar como hecho"><%- icono('check-circle') %></button>
-            <a href="/admin/mensajes?c=<%= r.contacto.id %>">
+            <a href="/admin/mensajes?c=<%= r.contacto.id %>&de=seguimiento">
               <strong><%= r.texto %></strong>
               <span><%= r.contacto.nombre %> · <%= r.estado === 'vencido' ? 'Vencido · ' : '' %><%= cuando(r.fecha) %><%= !esEmpleado && r.usuario ? ' · ' + r.usuario : '' %></span>
             </a>
@@ -65,13 +71,15 @@
   </section>
 
   <section class="alerta-caja alerta-caja--azul">
-    <h2><%- icono('bell') %>Sin seguimiento <small>(+<%= diasSeguimiento %> días)</small><b><%= sinSeguimiento.length %></b></h2>
-    <% if (!sinSeguimiento.length) { %>
-      <p class="alerta-caja__ok"><%- icono('check-circle') %>Todos los clientes en curso tienen seguimiento.</p>
-    <% } else { %>
+    <div class="alerta-caja__cab">
+      <span class="alerta-caja__icono"><%- icono('bell') %></span>
+      <div><h2>Sin seguimiento</h2><p><%= sinSeguimiento.length ? `Más de ${diasSeguimiento} días sin novedades` : 'Todos al día' %></p></div>
+      <b><%= sinSeguimiento.length %></b>
+    </div>
+    <% if (sinSeguimiento.length) { %>
       <ul>
         <% sinSeguimiento.slice(0, 8).forEach(a => { %>
-          <li><a href="/admin/mensajes?c=<%= a.id %>"><span class="punto-canal punto-canal--<%= redDe(a) %>"></span><strong><%= a.nombre %></strong><span>último mensaje <%= hace(a.desde) %><%= a.asignado ? ' · ' + a.asignado : '' %></span></a></li>
+          <li><a href="/admin/mensajes?c=<%= a.id %>&de=seguimiento"><span class="punto-canal punto-canal--<%= redDe(a) %>"></span><strong><%= a.nombre %></strong><span>último mensaje <%= hace(a.desde) %><%= !esEmpleado && a.asignado ? ' · ' + a.asignado : '' %></span></a></li>
         <% }) %>
       </ul>
       <% if (sinSeguimiento.length > 8) { %><p class="alerta-caja__mas">y <%= sinSeguimiento.length - 8 %> más</p><% } %>
@@ -80,10 +88,18 @@
 </div>
 
 <%# ── Tablero (embudo) ── %>
+<% } %>
+
 <div class="tablero-cab">
-  <h2>Embudo de clientes <small><%= totalTarjetas %> en total</small></h2>
-  <p class="tablero-ayuda">Arrastrá una tarjeta a otra columna (o usá el selector de la tarjeta) para cambiarla de etapa. Vendidos y perdidos: últimos 60 días.</p>
+  <h2>Clientes por etapa <small><%= totalTarjetas %> en total</small></h2>
+  <p class="tablero-ayuda"><span>Arrastrá una tarjeta para cambiarla de etapa. </span>Vendidos y perdidos: últimos 60 días.</p>
 </div>
+<%# Celular: se toca una etapa y se ven sus clientes a lo ancho %>
+<nav class="etapas-nav" id="etapasNav" aria-label="Etapas">
+  <% columnas.forEach((col, i) => { %>
+    <button type="button" class="etapa--<%= col.clave %>" data-ir="<%= col.clave %>" <%- i === 0 ? 'aria-current="true"' : '' %>><%= col.nombre %> <b><%= col.tarjetas.length %></b></button>
+  <% }) %>
+</nav>
 <div class="tablero" id="tablero">
   <% columnas.forEach(col => { %>
     <section class="tablero__col etapa--<%= col.clave %>" data-columna="<%= col.clave %>" aria-label="<%= col.nombre %>">
@@ -91,7 +107,7 @@
       <ul class="tablero__lista" data-lista>
         <% col.tarjetas.forEach(t => { %>
           <li class="tarjeta-cli" draggable="true" data-tarjeta="<%= t.id %>" data-etapa="<%= t.etapa %>">
-            <a href="/admin/mensajes?c=<%= t.id %>" class="tarjeta-cli__nombre">
+            <a href="/admin/mensajes?c=<%= t.id %>&de=seguimiento" class="tarjeta-cli__nombre">
               <span class="punto-canal punto-canal--<%= t.canal === 'zernio' ? (t.origen || 'facebook') : t.canal %>" title="<%= RED[t.canal === 'zernio' ? t.origen : t.canal] || '' %>"></span>
               <strong><%= t.nombre %></strong>
               <% if (t.no_leidos) { %><b class="tarjeta-cli__n"><%= t.no_leidos %></b><% } %>
@@ -107,7 +123,7 @@
               <span class="tarjeta-cli__etiquetas"><% t.etiquetas.slice(0, 4).forEach(e => { %><span><%= e %></span><% }) %></span>
             <% } %>
             <div class="tarjeta-cli__pie">
-              <span><%= t.asignado ? t.asignado.nombre.split(' ')[0] : (esEmpleado ? '' : 'Sin asignar') %><%= t.ultimo_mensaje_en ? ' · ' + hace(t.ultimo_mensaje_en) : '' %></span>
+              <span class="tarjeta-cli__meta"><%= [esEmpleado ? '' : (t.asignado ? t.asignado.nombre.split(' ')[0] : 'Sin asignar'), t.ultimo_mensaje_en ? hace(t.ultimo_mensaje_en) : ''].filter(Boolean).join(' · ') %></span>
               <label class="sr-only" for="etapa-<%= t.id %>">Etapa de <%= t.nombre %></label>
               <select id="etapa-<%= t.id %>" data-mover="<%= t.id %>">
                 <% columnas.forEach(c => { %><option value="<%= c.clave %>" <%= c.clave === t.etapa ? 'selected' : '' %>><%= c.nombre %></option><% }) %>

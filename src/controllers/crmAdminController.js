@@ -90,12 +90,14 @@ module.exports = {
     try {
       const usuario = usuarioDe(res);
       const asignado = String(req.query.asignado || "");
+      // Los avisos de arriba son solo para administradores: un empleado ve directamente el tablero
+      const empleado = usuario.rol === "empleado";
       const [columnas, agenda, sinRespuesta, sinSeguimiento, equipo] = await Promise.all([
         seguimiento.tablero(usuario, { asignado }),
-        seguimiento.agenda(usuario),
-        seguimiento.sinRespuesta(usuario),
-        seguimiento.sinSeguimiento(usuario),
-        usuario.rol === "empleado" ? [] : mensajeria.equipo(),
+        empleado ? [] : seguimiento.agenda(usuario),
+        empleado ? [] : seguimiento.sinRespuesta(usuario),
+        empleado ? [] : seguimiento.sinSeguimiento(usuario),
+        empleado ? [] : mensajeria.equipo(),
       ]);
       res.render("admin/seguimiento", {
         titulo: "Seguimiento",

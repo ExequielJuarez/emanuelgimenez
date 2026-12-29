@@ -105,7 +105,7 @@
   .bandeja { grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr); }
   .bandeja .bandeja__lista, .bandeja.con-chat .bandeja__lista { display: flex; }
   .bandeja__chat, .bandeja.con-chat .bandeja__chat { display: flex; }
-  .chat__volver { display: none !important; }
+  .bandeja:not(.de-seguimiento) .chat__volver { display: none !important; }
 }
 
 .bandeja__cab { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1rem 1rem 0.75rem; }
